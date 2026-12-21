@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "users": {
+      "$uid": { ".read": "auth.uid === $uid", ".write": "auth.uid === $uid" }
+    },
+    "rooms": {
+      ".indexOn": ["open"],
+      ".read": "auth != null",
+      "$code": { ".write": "auth != null" }
+    }
+  }
+}
