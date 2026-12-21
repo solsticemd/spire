@@ -197,6 +197,14 @@ function glbModel(key, team) {
     if (/^(lin|bark|melee|ranged|siege|h_[a-z]+)$/.test(key)) { if (o.material === m || !o.material.userData.sty) artStylize(o.material, tc); }
     o.userData.glb = true;
   });
+  if (/^h_/.test(key) && !/nooutline/.test(location.search)) {
+    if (!window._olMat) {
+      window._olMat = new THREE.MeshBasicMaterial({ color: 0x07090f, side: THREE.BackSide });
+      window._olMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.028;'); };
+    }
+    const ms = []; root.traverse((o) => { if (o.isMesh && !o.userData.ol && o.material && !(o.material.transparent)) ms.push(o); });
+    for (const o of ms) { const ol = new THREE.Mesh(o.geometry, window._olMat); ol.userData.ol = true; ol.castShadow = false; ol.receiveShadow = false; o.add(ol); }
+  }
   return root;
 }
 const RIG_NAMES = ['pelvis', 'torso', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR', 'gun'];
