@@ -20,10 +20,10 @@
       const h = HEROES[hid];
       out.push({ kind: 'hero', hero: h.name, cls: roleKo(h.role), name: h.passive.name, key: '고유', id: h.passive.id, hue: 270, text: DESC[h.passive.id] || h.passive.desc, stats: [['직업', roleKo(h.role)], ['효과', h.passive.desc]] });
       for (const k of ['Q', 'E', 'Shift', 'F']) {
-        const s = h.skills[k]; const st = [['영웅', h.name], ['키', k + (k === 'F' ? ' (6레벨)' : '')]];
+        const s = h.skills[k]; const st = [['영웅', h.name], ['키', ({Q:'Q',E:'W',Shift:'E',F:'R'})[k] + (k === 'F' ? ' (6레벨)' : '')]];
         if (s.cd) st.push(['재사용 대기시간', s.cd + '초']); if (s.range) st.push(['사거리', s.range + 'm']); if (s.dmg) st.push(['피해량', s.dmg]);
         if (s.stun) st.push(['기절', s.stun + '초']); if (s.root) st.push(['속박', s.root + '초']); if (s.radius) st.push(['범위', s.radius + 'm']);
-        out.push({ kind: 'skill', hero: h.name, cls: roleKo(h.role), name: s.name, key: k, id: s.id, hue: hues[k], text: DESC[s.id] || '', stats: st });
+        out.push({ kind: 'skill', hero: h.name, cls: roleKo(h.role), name: s.name, key: ({Q:'Q',E:'W',Shift:'E',F:'R'})[k], id: s.id, hue: hues[k], text: DESC[s.id] || '', stats: st });
       }
     }
     return out;

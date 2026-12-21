@@ -41,7 +41,7 @@ function buildHud() {
   for (const k of SKILL_KEYS) {
     const d = document.createElement('div');
     d.className = 'sk'; d.id = 'sk' + k;
-    d.innerHTML = '<div class="ic"></div><span class="k">' + (k === 'Shift' ? 'Shift' : k) + '</span><div class="n"></div><div class="r"></div><div class="sweep"></div><div class="cdv" style="display:none"></div>';
+    d.innerHTML = '<div class="ic"></div><span class="k">' + ({Q:'Q',E:'W',Shift:'E',F:'R'})[k] + '</span><div class="n"></div><div class="r"></div><div class="sweep"></div><div class="cdv" style="display:none"></div>';
     sk.appendChild(d);
   }
   document.querySelectorAll('#tabs button').forEach((b) => {

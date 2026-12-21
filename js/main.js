@@ -388,7 +388,7 @@ function setupStart() {
     let icons = '';
     for (const k of ['Q', 'E', 'Shift', 'F']) {
       let url = ''; try { url = skillIcon(sk[k].id, hues[k]); } catch (e) { /* ignore */ }
-      icons += '<div class="si"><i style="background-image:url(' + url + ')"></i><em>' + k + '</em><span>' + sk[k].name + '</span></div>';
+      icons += '<div class="si"><i style="background-image:url(' + url + ')"></i><em>' + ({Q:'Q',E:'W',Shift:'E',F:'R'})[k] + '</em><span>' + sk[k].name + '</span></div>';
     }
     det.innerHTML = '<div class="hc sel"><div class="pt" style="background-image:url(' + heroArt(id) + ');filter:hue-rotate(' + heroHue(id) + 'deg)"><span class="rl">' + roleKo(h.role) + '</span></div>' +
       '<div class="bd"><b>' + h.name + '</b><div class="ttl">' + h.title + '</div><p>' + h.desc + '</p>' +
