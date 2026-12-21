@@ -133,6 +133,41 @@ def reset():
     for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
     MATS.clear()
 
+
+def bake_ao(name, res=1024, samples=24):
+    import bpy
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    img = bpy.data.images.new("ao_" + name, res, res)
+    img.colorspace_settings.name = 'Non-Color'
+    added = []
+    for o in meshes:
+        for m in o.data.materials:
+            nt = m.node_tree
+            n = nt.nodes.new('ShaderNodeTexImage'); n.image = img
+            nt.nodes.active = n; added.append((nt, n))
+    sc = bpy.context.scene
+    if sc.world is None: sc.world = bpy.data.worlds.new('w')
+    sc.world.light_settings.distance = 0.4
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'; sc.cycles.samples = samples
+    sc.cycles.use_denoising = False
+    sc.render.bake.margin = 6
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.bake(type='AO')
+    for nt, n in added: nt.nodes.remove(n)
+    img.filepath_raw = os.path.join(OUT, "ao_" + name + ".png")
+    img.file_format = 'PNG'
+    img.save()
+    print("baked", name)
+
 def export(name):
     # root empty
     bpy.ops.object.empty_add(location=(0, 0, 0)); root = bpy.context.active_object; root.name = "root"
@@ -148,6 +183,7 @@ def export(name):
 
 
 def export(name):
+    if name in ('lin','bark','melee','ranged','siege'): bake_ao(name)
     bpy.ops.object.empty_add(location=(0, 0, 0)); root = bpy.context.active_object; root.name = "root"
     for o in bpy.data.objects:
         if o is not root and o.type == 'MESH' and o.parent is None: o.parent = root
@@ -175,6 +211,19 @@ def face(cx, cz, fy, s=1.0, iris=0x4fd1ff, brow=0x2a1d14, angry=0.0):
     for sx in (-1, 1):
         sph(0.036 * s, (cx + sx * 0.2 * s, fy - 0.17 * s, cz - 0.01 * s), SKIN(), (0.4, 0.7, 1.0), 10)   # 귀
 
+def mask(cx, cz, fy, s=1.0, iris=0x4fd1ff, brow=0x2a1d14, angry=0.0):
+    """얼굴 대신 가면: 흰 가면판 + 빛나는 눈 틈. (사람 얼굴 없음)"""
+    MW = mat("maskw", 0x8a97b0, 0.45, 0.42)
+    sph(0.205 * s, (cx, fy - 0.075 * s, cz - 0.01 * s), MW, (0.98, 0.62, 1.08), 28)          # 가면 본체
+    box((0.07 * s, 0.05 * s, 0.34 * s), (cx, fy + 0.035 * s, cz - 0.0), MW, 0.012)            # 코 능선
+    for sx in (-1, 1):
+        x = cx + sx * 0.078 * s
+        box((0.085 * s, 0.025 * s, 0.03 * s), (x, fy + 0.043 * s, cz + 0.015 * s), GLOW(iris, 7), 0.006, (0, sx * angry * 0.9, -sx * (0.25 + angry * 0.6)))   # 눈 틈
+        box((0.1 * s, 0.02 * s, 0.014 * s), (x, fy + 0.04 * s, cz + 0.07 * s), mat("maskd", 0x1c2233, 0.5, 0.4), 0.004, (0, sx * angry * 0.5, -sx * 0.2))       # 눈썹 선
+        box((0.012 * s, 0.014 * s, 0.1 * s), (cx + sx * 0.14 * s, fy - 0.03 * s, cz - 0.07 * s), GLOW(iris, 2), 0.003)                                      # 뺨 룬
+    for k in range(3):
+        box((0.012 * s, 0.014 * s, 0.05 * s), (cx + (k - 1) * 0.03 * s, fy + 0.012 * s, cz - 0.13 * s), mat("maskd", 0x1c2233, 0.5, 0.4), 0.002)             # 입 통풍구
+
 def hand(p, m, s=1.0, rot=(0, 0, 0)):
     box((0.075 * s, 0.09 * s, 0.1 * s), p, m, 0.02, rot)
     for i in range(4):
@@ -189,6 +238,7 @@ def boot(x, z0, m, m2, s=1.0):
 # ------------------------------------------------------------ 린
 def build_lin():
     hz = 0.95
+    FUR = HAIR(0xe6edf7); FURD = HAIR(0x2a3550)
     for sx, S in ((-1, "L"), (1, "R")):
         x = sx * 0.15
         # 아랫다리 (무릎 pivot)
@@ -223,20 +273,43 @@ def build_lin():
     cape = box((0.62, 0.04, 1.1), (0, -0.2, 1.1), CLOTH2(), 0.015)
     cape.rotation_euler = (0.08, 0, 0)
     box((0.64, 0.05, 0.07), (0, -0.23, 0.55), TEAM(), 0.01)
+    box((0.34, 0.04, 0.42), (0, 0.19, 0.78), CLOTH2(), 0.02)                                   # 앞 코트 자락
+    box((0.36, 0.045, 0.04), (0, 0.195, 0.58), GOLD(), 0.01)
+    box((0.48, 0.04, 0.5), (0, -0.19, 0.74), CLOTH2(), 0.02, (-0.08, 0, 0))                    # 뒤 코트 자락
+    box((0.5, 0.045, 0.04), (0, -0.2, 0.48), TEAM(), 0.01)
+    for k in range(9):                                                                         # 풍성한 꼬리
+        t = k / 8.0
+        sph(0.1 + 0.12 * math.sin(t * 3.0) , (0.18 + 0.0 * t, -0.3 - 0.28 * math.sin(t * 2.2), 0.95 + 0.62 * t), (FUR if k < 7 else GLOW(0x4fd1ff, 3)), (1.0, 1.1, 1.3), 14)
     group("torso", (0, 0, 1.0))
     # 머리
     cyl(0.07, 0.08, 0.1, (0, 0, 1.73), SKIN(), 12)
     sph(0.19, (0, 0, 1.88), SKIN(), (0.92, 1.0, 1.08), 28)
-    face(0, 1.9, 0.18, 0.95, 0x4fd1ff, 0x2a1d14, 0.15)
-    sph(0.255, (0, -0.1, 1.93), CLOTH2(), (1.0, 1.05, 1.05), 28)                     # 후드
-    tor(0.2, 0.025, (0, 0.04, 1.9), CLOTH(), (PI / 2 - 0.12, 0, 0))                  # 후드 가장자리
-    for sx in (-1, 1): box((0.06, 0.04, 0.2), (sx * 0.17, 0.12, 1.85), CLOTH2(), 0.015)  # 헝겊
-    cyl(0.065, 0.065, 0.28, (0, 0.17, 1.8), CLOTH(), 12, (0, PI / 2, 0))               # 스카프(턱)
-    box((0.3, 0.07, 0.06), (0, 0.1, 2.04), LEATHER(), 0.02)                            # 이마 고글 밴드
+    mask(0, 1.9, 0.18, 0.95, 0x4fd1ff, 0x2a1d14, 0.15)
+    H = HAIR(0xdfe8f5); HT = GLOW(0x4fd1ff, 1.6)
+    sph(0.215, (0, -0.045, 1.94), H, (1.0, 1.05, 1.0), 28)                           # 머리숱
     for sx in (-1, 1):
-        cyl(0.055, 0.055, 0.04, (sx * 0.075, 0.16, 2.05), DSTEEL(), 16, (PI / 2, 0, 0))
-        cyl(0.04, 0.04, 0.045, (sx * 0.075, 0.165, 2.05), GLOW(0x4fd1ff, 5), 16, (PI / 2, 0, 0))
+        cone(0.055, 0.34, (sx * 0.185, 0.07, 1.78), H, 8, (PI, 0, sx * 0.08))         # 옆 머리
+        cone(0.028, 0.1, (sx * 0.19, 0.07, 1.6), HT, 8, (PI, 0, 0))                   # 끝 염색
+    for sx in (-1, 1): box((0.06, 0.04, 0.2), (sx * 0.17, 0.12, 1.85), CLOTH2(), 0.015)  # 헝겊
+    cyl(0.05, 0.05, 0.3, (0, 0.13, 1.74), CLOTH(), 12, (0, PI / 2, 0))               # 스카프(턱)
+    box((0.34, 0.07, 0.06), (0, 0.06, 2.09), LEATHER(), 0.02, (-0.25, 0, 0))                            # 이마 고글 밴드
+    for sx in (-1, 1):
+        cyl(0.055, 0.055, 0.04, (sx * 0.085, 0.1, 2.14), DSTEEL(), 16, (PI / 2 - 0.25, 0, 0))
+        cyl(0.04, 0.04, 0.045, (sx * 0.085, 0.105, 2.145), GLOW(0x4fd1ff, 5), 16, (PI / 2 - 0.25, 0, 0))
     cone(0.07, 0.3, (0, -0.32, 1.9), CLOTH2(), 12, (-PI / 2.3, 0, 0))
+    for sx in (-1, 1):                                                                         # 휘날리는 스카프 자락
+        for k in range(4):
+            box((0.1 - k * 0.012, 0.18, 0.025), (sx * 0.1 + sx * k * 0.02, -0.2 - k * 0.2, 1.78 - k * 0.07 + (k % 2) * 0.04), CLOTH(), 0.008, (0.25 + k * 0.05, 0, sx * (0.12 + k * 0.05)))
+        box((0.1, 0.06, 0.03), (sx * 0.13, -0.85, 1.52), TEAM(), 0.005, (0.5, 0, sx * 0.3))
+    for k in range(6):                                                                         # 땋은 머리
+        sph(0.06 - k * 0.006, (0.0, -0.26 - k * 0.08, 1.98 - k * 0.12), (GLOW(0x4fd1ff, 1.6) if k == 5 else HAIR(0xdfe8f5)), (1, 1, 1), 10)
+    for sx in (-1, 1):                                                                         # 여우 귀
+        cone(0.1, 0.42, (sx * 0.13, -0.03, 2.2), FUR, 6, (0, sx * 0.28, 0))
+        cone(0.06, 0.32, (sx * 0.13, 0.015, 2.19), GLOW(0x4fd1ff, 2.5), 6, (0, sx * 0.28, 0))
+        cone(0.035, 0.1, (sx * 0.15, -0.03, 2.41), FURD, 6, (0, sx * 0.28, 0))
+    sph(0.075, (0, 0.19, 1.86), FURD, (1.1, 1.0, 0.8), 12)                                     # 코끝
+    for sx in (-1, 1):
+        for k in range(3): cone(0.012, 0.12, (sx * 0.1, 0.17, 1.84 + (k - 1) * 0.03), FURD, 5, (0, 0, sx * (1.3 + k * 0.1)))   # 수염
     group("head", (0, 0, 1.73))
     # 팔 (사격 자세)
     for sx, S, sh, el, wr, ph in ((1, "R", (0.36, 0, 1.62), (0.42, 0.24, 1.42), (0.31, 0.5, 1.45), (0.3, 0.52, 1.43)),
@@ -305,14 +378,16 @@ def build_bark():
             sph(r, (sx * (0.66 + i * 0.03), 0, z), m, (1.12, 1.0, 0.55), 22)
         cone(0.09, 0.42, (sx * 0.74, 0, 2.28), GOLD(), 8)
         box((0.2, 0.2, 0.04), (sx * 0.72, 0.0, 1.78), TEAM(), 0.01)
+    for i in range(12):                                                                        # 털 목도리
+        a = i * 2 * PI / 12
+        sph(0.1, (math.cos(a) * 0.36, math.sin(a) * 0.3, 2.0), HAIR(0xd9d4c4), (1, 1, 0.8), 10)
+    for sx in (-1, 1):
+        box((0.12, 0.05, 0.5), (sx * 0.2, 0.5, 1.2), TEAM(), 0.01, (0.1, 0, sx * 0.08))           # 허리 천 장식
+        box((0.14, 0.055, 0.05), (sx * 0.2, 0.505, 0.94), GOLD(), 0.01)
     group("torso", (0, 0, 1.2))
     # 머리: 개방형 투구 + 수염 얼굴
     sph(0.215, (0, 0, 2.2), mat("skinB", 0xd9a77c, 0, 0.6), (0.95, 1.0, 1.05), 28)
-    face(0, 2.24, 0.205, 1.05, 0xf5b942, 0x2a1d14, 0.3)
-    box((0.16, 0.02, 0.012), (0.03, 0.2, 2.17), mat("scar", 0xa86a58, 0, 0.6), 0.003, (0, 0.5, 0.5))   # 흉터
-    sph(0.13, (0, 0.14, 2.03), HAIR(0x3b2a1c), (1.2, 0.9, 1.0), 16)                                  # 수염
-    cone(0.07, 0.3, (0, 0.17, 1.93), HAIR(0x3b2a1c), 8, (PI, 0, 0))
-    sph(0.09, (-0.12, 0.1, 2.06), HAIR(0x3b2a1c), (1, 1, 1), 12); sph(0.09, (0.12, 0.1, 2.06), HAIR(0x3b2a1c), (1, 1, 1), 12)
+    mask(0, 2.24, 0.205, 1.05, 0xf5b942, 0x2a1d14, 0.3)
     sph(0.265, (0, -0.01, 2.3), STEEL(), (1.0, 1.05, 0.9), 28)                                      # 투구 돔
     box((0.32, 0.32, 0.06), (0, 0.0, 2.19), STEEL(), 0.01)
     tor(0.235, 0.03, (0, 0, 2.285), GOLD(), (0, 0, 0))
@@ -321,6 +396,12 @@ def build_bark():
         box((0.04, 0.2, 0.2), (sx * 0.23, 0.0, 2.18), STEEL(), 0.015)
         cone(0.08, 0.48, (sx * 0.27, 0.0, 2.45), GOLD(), 10, (0, sx * 1.0, 0))                       # 뿔
     box((0.08, 0.5, 0.2), (0, -0.02, 2.5), TEAM(), 0.03)                                             # 볏
+    BFUR = HAIR(0x5a3a26)
+    for sx in (-1, 1):                                                                         # 곰 귀
+        sph(0.14, (sx * 0.2, -0.02, 2.42), BFUR, (1, 0.7, 1), 16)
+        sph(0.08, (sx * 0.2, 0.05, 2.42), mat("earin", 0xc88a6a, 0, 0.7), (1, 0.5, 1), 12)
+    sph(0.12, (0, 0.24, 2.17), mat("snout", 0x7a5438, 0, 0.7), (1.1, 0.9, 0.8), 18)           # 주둥이
+    sph(0.04, (0, 0.34, 2.2), mat("nose", 0x0c0c10, 0.2, 0.3), (1.2, 0.8, 0.8), 10)            # 코
     group("head", (0, 0, 2.02))
     for sx, S, sh, el, wr in ((1, "R", (0.72, 0, 1.85), (0.74, 0.26, 1.58), (0.66, 0.5, 1.45)),
                               (-1, "L", (-0.72, 0, 1.85), (-0.8, 0.22, 1.55), (-0.78, 0.5, 1.42))):
@@ -339,10 +420,13 @@ def build_bark():
         else:
             # 망치: 손잡이는 팔뚝 하위 -> 휘두를 때 함께 움직임
             cyl(0.038, 0.038, 1.6, (0.66, 0.6, 1.45), WOOD(), 12, (PI / 2 - 0.15, 0, 0))
-            box((0.38, 0.6, 0.4), (0.66, 1.4, 1.65), STEEL(), 0.06)
-            box((0.4, 0.14, 0.42), (0.66, 1.4, 1.65), TEAM(), 0.02)
-            for dy in (-0.3, 0.3): box((0.34, 0.06, 0.34), (0.66, 1.4 + dy, 1.65), GOLD(), 0.02)
-            box((0.06, 0.02, 0.22), (0.66, 1.4, 1.87), GLOW(0xff9a4d, 5), 0.005)
+            cyl(0.21, 0.21, 0.78, (0.66, 1.4, 1.65), STEEL(), 24, (0, PI / 2, 0), 0.02)          # 둥근 망치 머리
+            for dx in (-0.36, 0.36):
+                cyl(0.235, 0.235, 0.07, (0.66 + dx, 1.4, 1.65), GOLD(), 24, (0, PI / 2, 0), 0.01)
+                cyl(0.12, 0.12, 0.09, (0.66 + dx * 1.04, 1.4, 1.65), GLOW(0xff9a4d, 4), 20, (0, PI / 2, 0))
+            tor(0.21, 0.03, (0.66, 1.4, 1.65), TEAM(), (0, PI / 2, 0))
+            for dx in (-0.14, 0.14): tor(0.215, 0.018, (0.66 + dx, 1.4, 1.65), GOLD(), (0, PI / 2, 0))
+            box((0.06, 0.02, 0.22), (0.66, 1.4, 1.88), GLOW(0xff9a4d, 5), 0.005)
             sph(0.06, (0.66, -0.05, 1.28), GOLD(), (1, 1, 1), 10)
         group("fore" + S, el)
         limb(sh, el, 0.16, 0.14, STEEL(), 14)
@@ -374,7 +458,21 @@ def minion_body(kind):
     group("torso", (0, 0, 0.5))
     skin = SKIN()
     sph(0.16, (0, 0.0, 1.2), skin, (0.95, 1, 1.05), 18)
-    face(0, 1.22, 0.15, 0.7, 0xffd24a if kind == "ranged" else 0x4fd1ff, 0x2a1d14, 0.2)
+    ycol = 0xffd24a if kind == "ranged" else 0x4fd1ff
+    if kind == "melee":                                                                        # 태엽 로봇 병사
+        box((0.26, 0.1, 0.1), (0, 0.15, 1.2), mat("maskd", 0x1c2233, 0.5, 0.4), 0.02)
+        box((0.2, 0.02, 0.04), (0, 0.205, 1.21), GLOW(ycol, 8), 0.005)
+        for sx in (-1, 1):
+            cyl(0.03, 0.03, 0.08, (sx * 0.17, 0.0, 1.22), DSTEEL(), 10, (0, PI / 2, 0))
+            cyl(0.05, 0.05, 0.02, (sx * 0.22, 0.0, 1.22), STEEL(), 10, (0, PI / 2, 0))
+        cyl(0.012, 0.012, 0.22, (0.0, 0.0, 1.55), DSTEEL(), 6); sph(0.035, (0.0, 0.0, 1.67), GLOW(ycol, 6), (1, 1, 1), 8)
+    else:                                                                                      # 올빼미 마법사
+        for sx in (-1, 1):
+            cyl(0.075, 0.075, 0.03, (sx * 0.075, 0.15, 1.24), mat("owlring", 0xe8c36a, 0.3, 0.4), 18, (PI / 2, 0, 0))
+            cyl(0.055, 0.055, 0.04, (sx * 0.075, 0.16, 1.24), GLOW(ycol, 7), 18, (PI / 2, 0, 0))
+            cyl(0.02, 0.02, 0.045, (sx * 0.075, 0.165, 1.24), mat("pupil", 0x050505, 0, 0.2), 10, (PI / 2, 0, 0))
+            cone(0.045, 0.2, (sx * 0.12, -0.02, 1.42), HAIR(0x6a5a8a), 6, (0, sx * 0.3, 0))
+        cone(0.04, 0.12, (0, 0.2, 1.16), mat("beak", 0xe8a23a, 0.2, 0.5), 8, (-PI / 2 - 0.15, 0, 0))
     if kind == "melee":
         sph(0.2, (0, -0.01, 1.26), STEEL(), (1, 1.05, 0.85), 18)
         box((0.04, 0.34, 0.1), (0, 0, 1.4), TEAM(), 0.015)
@@ -383,7 +481,6 @@ def minion_body(kind):
         cyl(0.3, 0.3, 0.03, (0, 0, 1.33), mrobe, 20)
         cone(0.21, 0.55, (0, 0, 1.63), mrobe, 18)
         tor(0.2, 0.02, (0, 0, 1.4), TEAM(), (0, 0, 0))
-        sph(0.1, (0, 0.12, 1.1), HAIR(0xcfcfcf), (1.2, 1, 1), 10); cone(0.06, 0.2, (0, 0.14, 1.0), HAIR(0xcfcfcf), 8, (PI, 0, 0))
     group("head", (0, 0, 1.05))
     for sx, S in ((1, "R"), (-1, "L")):
         sh = (sx * 0.27, 0, 0.98)
@@ -453,6 +550,15 @@ def build_tower():
         a = i * PI / 2
         box((0.5, 0.12, 0.9), (math.cos(a) * 1.15, math.sin(a) * 1.15, h * 0.55), DSTONE(), 0.04, (0, 0, a))
         box((0.2, 0.06, 0.5), (math.cos(a) * 1.2, math.sin(a) * 1.2, h * 0.55), GLOW(0xffc27a, 3), 0.01, (0, 0, a))
+    cyl(2.5, 2.4, 0.25, (0, 0, 0.12), DSTONE(), 8); cyl(2.9, 2.8, 0.2, (0, 0, 0.0), DSTONE(), 8)        # 계단 기단
+    for t in (0.3, 0.6): tor(1.5 - t * 0.35, 0.05, (0, 0, h * t + 0.7), DSTONE(), (0, 0, 0))
+    for i in range(4):                                                                              # 늘어진 깃발
+        a = i * PI / 2 + PI / 4
+        box((0.5, 0.05, 1.5), (math.cos(a) * 1.23, math.sin(a) * 1.23, h * 0.62), TEAM(), 0.01, (0, 0, a))
+        box((0.56, 0.07, 0.09), (math.cos(a) * 1.25, math.sin(a) * 1.25, h * 0.62 + 0.78), GOLD(), 0.01, (0, 0, a))
+        cone(0.14, 0.34, (math.cos(a) * 1.25, math.sin(a) * 1.25, h * 0.62 - 0.9), GOLD(), 4, (PI, 0, a))
+        cyl(0.12, 0.1, 0.5, (math.cos(a + PI / 4) * 1.95, math.sin(a + PI / 4) * 1.95, 0.95), DSTONE(), 8)  # 화로
+        ico(0.17, (math.cos(a + PI / 4) * 1.95, math.sin(a + PI / 4) * 1.95, 1.3), GLOW(0xffa64d, 6), 1)
     group("base")
     crystal(h + 1.5, 0.75, 0, "crystal")
     rings(h + 1.5, 1.1, "ring")
@@ -465,6 +571,10 @@ def build_inhib():
         a = i * PI / 3
         cone(0.24, 1.8, (math.cos(a) * 1.75, math.sin(a) * 1.75, 1.3), GOLD(), 5)
         box((0.18, 0.1, 0.9), (math.cos(a) * 1.3, math.sin(a) * 1.3, 1.5), TEAM(), 0.01, (0, 0, a))
+    for i in range(3):
+        a = i * 2 * PI / 3
+        box((0.4, 0.4, 0.14), (math.cos(a) * 2.1, math.sin(a) * 2.1, 0.7), GOLD(), 0.02, (0, 0, a))
+        ico(0.22, (math.cos(a + 0.6) * 2.4, math.sin(a + 0.6) * 2.4, 3.2 + i * 0.3), TEAM(), 1, (1, 1, 1.7))
     group("base")
     crystal(3.0, 1.2, 0, "crystal")
     rings(3.0, 1.55, "ring", 0.7)
@@ -477,6 +587,12 @@ def build_core():
         a = i * PI / 4
         cone(0.32, 2.6 + (i % 2) * 1.0, (math.cos(a) * 2.8, math.sin(a) * 2.8, 1.9), GOLD(), 6)
         box((0.26, 0.12, 1.1), (math.cos(a) * 2.65, math.sin(a) * 2.65, 1.5), TEAM(), 0.01, (0, 0, a))
+    for i in range(6):                                                                              # 룬 기둥과 떠 있는 파편
+        a = i * PI / 3 + PI / 6
+        cyl(0.28, 0.34, 3.0, (math.cos(a) * 3.3, math.sin(a) * 3.3, 1.9), DSTONE(), 8)
+        box((0.5, 0.5, 0.2), (math.cos(a) * 3.3, math.sin(a) * 3.3, 3.45), GOLD(), 0.03, (0, 0, a))
+        box((0.1, 0.06, 1.4), (math.cos(a) * 3.0, math.sin(a) * 3.0, 1.9), GLOW(0x7fe8ff, 4), 0.01, (0, 0, a))
+        ico(0.3, (math.cos(a + 0.5) * 3.9, math.sin(a + 0.5) * 3.9, 5.2 + (i % 2) * 0.8), TEAM(), 1, (1, 1, 1.8))
     group("base")
     ico(1.9, (0, 0, 4.9), TEAM(), 2)
     group("crystal", (0, 0, 4.9))
@@ -484,7 +600,9 @@ def build_core():
 
 
 def run():
+    ONLY = os.environ.get("ONLY")
     for nm, fn in (("lin", build_lin), ("bark", build_bark), ("melee", build_melee), ("ranged", build_ranged),
                    ("siege", build_siege), ("tower", build_tower), ("inhib", build_inhib), ("core", build_core)):
+        if ONLY and nm != ONLY: continue
         reset(); fn(); export(nm); print("exported", nm)
 run()

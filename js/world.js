@@ -80,7 +80,7 @@ function buildWorld(scene) {
   scene.background = new THREE.Color(0x0a0f1e);
   scene.fog = new THREE.Fog(0x1b2144, 90, 330);
 
-  scene.add(new THREE.HemisphereLight(0xdbe4ff, 0x4a3a5a, 0.6));
+  scene.add(new THREE.HemisphereLight(0xdbe4ff, 0x20253a, 0.6));
   const sun = new THREE.DirectionalLight(0xffe2b8, 0.8);
   sun.position.set(30, 80, 20);
   scene.add(sun);
@@ -102,7 +102,23 @@ function buildWorld(scene) {
     const thick = f === 0 ? 3 : 1.2;
     const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ map: artStoneTexture(CONFIG.FLOOR_COLORS[f]), roughness: 0.85, metalness: 0.05 });
+    const phD = artTex('monastery_stone_floor_diff', 1 / 9, 1 / 9, true);
+    let mat;
+    if (phD) {
+      mat = new THREE.MeshStandardMaterial({ map: phD, normalMap: artTex('monastery_stone_floor_nor', 1 / 9, 1 / 9, false), roughnessMap: artTex('monastery_stone_floor_rough', 1 / 9, 1 / 9, false), roughness: 1, metalness: 0, envMapIntensity: 0.45 });
+      mat.normalScale.set(1.3, 1.3); mat.envMapIntensity = 0.22;
+      mat.color = new THREE.Color(0xffffff).lerp(new THREE.Color(CONFIG.FLOOR_COLORS[f]), 0.5);
+    } else {
+      const stx = artStoneTexture(CONFIG.FLOOR_COLORS[f]);
+      mat = new THREE.MeshStandardMaterial({ map: stx, bumpMap: stx.userData.bump, bumpScale: 2.2, roughness: 0.78, metalness: 0.05, envMapIntensity: 0.5 });
+    }
+    mat.onBeforeCompile = (sh) => {   // 층 아랫면은 어둡게 (하늘빛에 뜨지 않도록)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+        { vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+          gl_FragColor.rgb *= mix(0.16, 1.0, smoothstep(-0.25, 0.25, wN.y)); }
+        #include <dithering_fragment>`);
+    };
+    mat.customProgramCacheKey = () => 'floorU';
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = CONFIG.FLOOR_Y[f] - thick;
     scene.add(mesh);
@@ -138,7 +154,7 @@ function buildWorld(scene) {
     scene.add(m);
     const beam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.9, 0.9, 12, 12, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false })
     );
     beam.position.set(p.x, CONFIG.FLOOR_Y[p.floor] + 6, p.z);
     scene.add(beam);

@@ -11,6 +11,7 @@ function initScene(heroId) {
   scene.add(G.camera);
   buildWorld(scene);
   artSetup(renderer, scene); artAimInit(scene);
+  postEnv(renderer, scene); postInit(renderer, scene, G.camera);
   buildStructures();
   viewGun = new THREE.Mesh(GEO.box, new THREE.MeshLambertMaterial({ color: HEROES[heroId].color }));
   viewGun.scale.set(0.12, 0.14, 0.7);
@@ -31,14 +32,17 @@ const pickHero = () => { const ids = Object.keys(HEROES); return ids[Math.floor(
 // 오프라인: 나 + 아군 봇 2 vs 적 봇 3
 function startGame(heroId) {
   initScene(heroId);
-  G.player = spawnHero(heroId, 0, 1, true, '나');
-  spawnHero(pickHero(), 0, 0, false, '아군 A');
-  spawnHero(pickHero(), 0, 2, false, '아군 B');
-  for (let f = 0; f < 3; f++) spawnHero(pickHero(), 1, f, false, '적 ' + 'ABC'[f]);
+  const mode = window.GAME_MODE || '3v3', big = mode !== '3v3';
+  if (mode === 'aram') heroId = pickHero();
+  const floors = mode === 'aram' ? [1, 1, 1, 1, 1] : big ? [1, 0, 2, 1, 0] : [1, 0, 2], n = floors.length;
+  G.mode = mode;
+  G.player = spawnHero(heroId, 0, 1, true, 'You');
+  for (let i = 1; i < n; i++) spawnHero(pickHero(), 0, floors[i], false, 'Ally ' + 'ABCD'[i - 1]);
+  for (let i = 0; i < n; i++) spawnHero(pickHero(), 1, floors[i === 0 ? 0 : i], false, 'Enemy ' + 'ABCDE'[i]);
   showGame();
   queueWave();
   G.nextWave = CONFIG.FIRST_WAVE + CONFIG.WAVE_INTERVAL;
-  notice('적 심장을 부수세요! 첫 병력은 곧 나옵니다');
+  notice('Destroy the enemy core! Minions arrive soon.');
 }
 
 // 온라인(방장): roster = [{uid,name,hero,team}], 빈 자리는 봇. 참가자 연결은 NET.peers[uid]에 이미 있어야 한다.
@@ -51,7 +55,7 @@ function startHost(roster, myUid) {
     const humans = roster.filter((m) => m.team === team);
     [1, 0, 2].forEach((f, i) => {
       const m = humans[i];
-      if (!m) { spawnHero(pickHero(), team, f, false, '봇 ' + (++bn)); return; }
+      if (!m) { spawnHero(pickHero(), team, f, false, 'Bot ' + (++bn)); return; }
       const isMe = m.uid === myUid;
       const u = spawnHero(m.hero, team, f, isMe, m.name);
       if (isMe) G.player = u;
@@ -66,7 +70,7 @@ function startHost(roster, myUid) {
     const p = NET.peers[id];
     if (p.unit) p.send('rel', { t: 'start', you: p.unit.id, heroes });
   }
-  notice('온라인 대전 시작! 적 심장을 부수세요');
+  notice('Match start! Destroy the enemy core.');
 }
 
 // 온라인(참가자): 방장이 보낸 시작 정보로 화면을 만든다.
@@ -83,7 +87,7 @@ function startGuest(m) {
   G.player = G.byId[m.you];
   G.player.isPlayer = true;
   showGame();
-  notice('온라인 대전 시작! 적 심장을 부수세요');
+  notice('Match start! Destroy the enemy core.');
 }
 
 function setupRenderer() {
@@ -94,7 +98,7 @@ function setupRenderer() {
   renderer.toneMappingExposure = 1.15;
   renderer.setSize(innerWidth, innerHeight, false);
   window.addEventListener('resize', () => {
-    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.setSize(innerWidth, innerHeight, false); postResize(innerWidth, innerHeight);
     if (G.camera) { G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); }
   });
 }
@@ -118,7 +122,7 @@ function setupInput() {
     if (k === 'KeyR') {
       const P = G.player;
       if (NET.role === 'guest') guestSend('rel', { t: 'act', key: 'R' });
-      else if (P.heroId === 'lin' && P.ammo < HEROES.lin.resource.max && P.reloadEnd <= G.time) P.reloadEnd = G.time + HEROES.lin.resource.reload;
+      else if (HEROES[P.heroId].resource.type === 'ammo' && P.ammo < HEROES[P.heroId].resource.max && P.reloadEnd <= G.time) P.reloadEnd = G.time + HEROES[P.heroId].resource.reload;
     }
     if (k === 'KeyP' && NET.role === 'offline') togglePause();
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault();
@@ -190,7 +194,7 @@ function moveWish(P, dt) {
   } else if (P.nav) {
     const n = navWish(P, P.nav.x, P.nav.z, P.nav.f);
     wx = n.wx; wz = n.wz;
-    if (n.done) { P.nav = null; notice('도착'); }
+    if (n.done) { P.nav = null; notice('Arrived'); }
   }
   return { wx, wz };
 }
@@ -244,7 +248,7 @@ function updateCamera(dt) {
   if (P.scoped && !P.dead) targetFov = HEROES[P.heroId].rmb.fov;
   cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 14);
   cam.updateProjectionMatrix();
-  if (/orbit=/.test(location.search)) { if (/orbit=2/.test(location.search)) cam.position.set(P.x - Math.sin(P.yaw) * 5.5 + Math.cos(P.yaw) * 1.2, P.y + 2.0, P.z - Math.cos(P.yaw) * 5.5 - Math.sin(P.yaw) * 1.2); else cam.position.set(P.x - 3.2, P.y + 2.2, P.z - 4.5); cam.lookAt(P.x, P.y + 1.2, P.z); cam.fov = 50; cam.updateProjectionMatrix(); viewGun.visible = false; return; }
+  if (/orbit=/.test(location.search)) { if (/orbit=5/.test(location.search)) cam.position.set(P.x - Math.sin(P.yaw) * 6.2 + Math.cos(P.yaw) * 1.8, P.y + 2.2, P.z - Math.cos(P.yaw) * 6.2 - Math.sin(P.yaw) * 1.8); else if (/orbit=4/.test(location.search)) cam.position.set(P.x - Math.sin(P.yaw) * 3.4 + Math.cos(P.yaw) * 1.1, P.y + 1.7, P.z - Math.cos(P.yaw) * 3.4 - Math.sin(P.yaw) * 1.1); else if (/orbit=3/.test(location.search)) cam.position.set(P.x - Math.sin(P.yaw) * 4.2 + Math.cos(P.yaw) * 1.5, P.y + 1.7, P.z - Math.cos(P.yaw) * 4.2 - Math.sin(P.yaw) * 1.5); else if (/orbit=2/.test(location.search)) cam.position.set(P.x - Math.sin(P.yaw) * 5.5 + Math.cos(P.yaw) * 1.2, P.y + 2.0, P.z - Math.cos(P.yaw) * 5.5 - Math.sin(P.yaw) * 1.2); else cam.position.set(P.x - 3.2, P.y + 2.2, P.z - 4.5); cam.lookAt(P.x, P.y + (/orbit=5/.test(location.search) ? 1.5 : /orbit=4/.test(location.search) ? 1.25 : 1.2), P.z); cam.fov = /orbit=[45]/.test(location.search) ? 36 : 50; cam.updateProjectionMatrix(); viewGun.visible = false; return; }
   if (P.dead) {
     cam.position.set(P.x, P.y + 7, P.z).addScaledVector(V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), 6);
     cam.rotation.set(-0.9, P.yaw, 0);
@@ -261,7 +265,17 @@ function updateCamera(dt) {
     const toCam = want.clone().sub(eye), len = toCam.length();
     toCam.divideScalar(len);
     const hit = worldRay(eye, toCam, len);
-    cam.position.copy(eye).addScaledVector(toCam, Math.max(0.4, Math.min(len, hit - 0.3)));
+    let use = Math.max(Math.min(len, 7.5), Math.min(len, hit - 0.3));
+    for (; use > 0.6; use -= 0.4) {   // 포탑·기둥 등 장애물 안으로 카메라가 들어가지 않게
+      const cx = eye.x + toCam.x * use, cy = eye.y + toCam.y * use, cz = eye.z + toCam.z * use;
+      let inside = false;
+      for (const ob of W.obstacles) {
+        if (ob.dyn) continue;
+        if (cy > ob.y0 - 0.6 && cy < ob.y1 + 0.6 && Math.hypot(cx - ob.x, cz - ob.z) < ob.r + 0.9) { inside = true; break; }
+      }
+      if (!inside) break;
+    }
+    cam.position.copy(eye).addScaledVector(toCam, use);
     viewGun.visible = false;
   }
 }
@@ -291,10 +305,11 @@ function updateWorld(dt) {
     const o = W.obstacles[i];
     if (o.dyn && G.time > o.until) { if (o.group.parent) G.scene.remove(o.group); W.obstacles.splice(i, 1); }
   }
+  updateCamps(dt);
   for (const u of G.units.slice()) {
     if (u.dead) continue;
     if (u.type === 'minion') {
-      minionAI(u, dt);
+      if (u.team === 2) monsterAI(u, dt); else minionAI(u, dt);
       u.mesh.position.set(u.x, u.y, u.z);
       u.mesh.rotation.y = u.yaw;
     } else if (u.type === 'structure') {
@@ -346,7 +361,7 @@ function frame(ts) {
   if (!G.manual) logic(dt);
   updateCamera(dt);
   artAnimate(G.time, dt); artWorldTick(G.time); artSunFollow(); artParticleTick(dt); artAimTick();
-  renderer.render(G.scene, G.camera);
+  postRender();
   drawBars();
   hudT -= dt;
   if (hudT <= 0) { hudT = 0.08; updateHud(); }
@@ -365,22 +380,65 @@ function runSim(sec, script) {
 // ---------- 시작 화면 ----------
 function setupStart() {
   const wrap = $('heroes');
-  for (const id of Object.keys(HEROES)) {
+  let det = $('hdetail');
+  if (!det) { det = document.createElement('div'); det.id = 'hdetail'; wrap.parentNode.insertBefore(det, wrap.nextSibling); }
+  const hues = { Q: 200, E: 150, Shift: 40, F: 330 };
+  const detail = (id) => {
+    const h = HEROES[id], sk = h.skills;
+    let icons = '';
+    for (const k of ['Q', 'E', 'Shift', 'F']) {
+      let url = ''; try { url = skillIcon(sk[k].id, hues[k]); } catch (e) { /* ignore */ }
+      icons += '<div class="si"><i style="background-image:url(' + url + ')"></i><em>' + k + '</em><span>' + sk[k].name + '</span></div>';
+    }
+    det.innerHTML = '<div class="hc sel"><div class="pt" style="background-image:url(' + heroArt(id) + ');filter:hue-rotate(' + heroHue(id) + 'deg)"><span class="rl">' + h.role + '</span></div>' +
+      '<div class="bd"><b>' + h.name + '</b><div class="ttl">' + h.title + '</div><p>' + h.desc + '</p>' +
+      '<div class="pv"><u>PASSIVE</u> ' + h.passive.name + ' - ' + h.passive.desc + '</div><div class="sis">' + icons + '</div></div></div>';
+  };
+  const pick = (id) => {
+    chosen = id; if (window.glbPrioritize) glbPrioritize(id);
+    wrap.querySelectorAll('.ht').forEach((x) => x.classList.toggle('sel', x.dataset.id === id));
+    detail(id); if (window._drawTeam) window._drawTeam(id);
+    document.querySelectorAll('.needhero').forEach((b) => { b.disabled = false; });
+    if (window.onHeroChosen) window.onHeroChosen(id);
+  };
+  const ids = Object.keys(HEROES);
+  const team = $('team'), TN = ['Ally A', 'Ally B', 'You', 'Ally C', 'Ally D'];
+  const slots = TN.map((n, i) => ({ n, id: i === 2 ? null : ids[Math.floor(Math.random() * ids.length)] }));
+  const wing = (s) => '<svg class="wg" viewBox="0 0 300 200"><use href="#wgd" transform="' + (s < 0 ? 'translate(300 0) scale(-1 1)' : '') + '"/></svg>';
+  const drawTeam = () => {
+    team.innerHTML = slots.map((s, i) => {
+      const h = s.id ? HEROES[s.id] : null;
+      const sk = h ? ['Q', 'E', 'Shift'].map((k) => '<i style="background-image:url(' + (function () { try { return skillIcon(h.skills[k].id, hues[k]); } catch (e) { return ''; } })() + ')"></i>').join('') : '<i></i><i></i><i></i>';
+      return '<div class="tp' + (i === 2 ? ' me' : '') + '"><div class="em">' + wing(-1) + wing(1) + '<div class="rg"><div class="pp" style="' + (h ? 'background-image:url(' + heroPt(s.id) + ')' : '') + '">' + (h ? '' : '?') + '</div></div></div>' +
+        '<b>' + s.n + '</b><span>' + (h ? h.name : 'Pick a champion') + '</span><em>' + (h ? h.title : '') + '</em><div class="sp">' + sk + '</div></div>';
+    }).join('');
+  };
+  drawTeam();
+  window._drawTeam = (id) => { slots[2].id = id; drawTeam(); };
+  for (const id of ids) {
     const h = HEROES[id];
     const d = document.createElement('div');
-    d.className = 'hc'; d.dataset.id = id;
-    const sk = h.skills;
-    d.innerHTML = '<b>' + h.name + '</b> <span class="role">' + h.title + ' · ' + h.role + '</span><p>' + h.desc + '</p><ul>' +
-      '<li>패시브 ' + h.passive.name + ': ' + h.passive.desc + '</li>' +
-      '<li>Q ' + sk.Q.name + ' · E ' + sk.E.name + '</li><li>Shift ' + sk.Shift.name + ' · F ' + sk.F.name + ' (Lv6)</li></ul>';
-    d.addEventListener('click', () => {
-      chosen = id;
-      wrap.querySelectorAll('.hc').forEach((x) => x.classList.toggle('sel', x === d));
-      document.querySelectorAll('.needhero').forEach((b) => { b.disabled = false; });
-      if (window.onHeroChosen) window.onHeroChosen(id);
-    });
+    d.className = 'ht'; d.dataset.id = id;
+    d.innerHTML = '<div class="sq" style="background-image:url(' + heroPt(id) + ');filter:hue-rotate(' + heroHue(id) + 'deg)"></div><b>' + h.name + '</b>';
+    d.addEventListener('click', () => pick(id));
     wrap.appendChild(d);
   }
+  const rnd = document.createElement('div');
+  rnd.className = 'ht rnd';
+  rnd.innerHTML = '<div class="sq"><span>?</span></div><b>RANDOM</b>';
+  rnd.addEventListener('click', () => pick(ids[Math.floor(Math.random() * ids.length)]));
+  wrap.appendChild(rnd);
+  document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {
+    window.GAME_MODE = b.dataset.m;
+    document.querySelectorAll('#modes button').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  const mq = /mode=(\w+)/.exec(location.search); if (mq) window.GAME_MODE = mq[1];
+  for (const [id, k] of [['spD', 'D'], ['spF', 'F']]) {
+    const sel = $(id); if (!sel || !window.SPELLS) continue;
+    sel.innerHTML = Object.keys(SPELLS).map((s) => '<option value="' + s + '">' + SPELLS[s].name + '</option>').join('');
+    sel.value = SPELL_SEL[k]; sel.addEventListener('change', () => { SPELL_SEL[k] = sel.value; });
+  }
+  if ($('ctlw')) $('ctlw').addEventListener('change', (e) => { window.PCMODE = !e.target.checked; });
   $('go').addEventListener('click', () => {
     if (!chosen) return;
     startGame(chosen);
@@ -432,18 +490,26 @@ window.addEventListener('DOMContentLoaded', () => {
       parent.postMessage({ report: rep }, '*');
     }, 1000);
   }
-  if (m && HEROES[m[1]]) {
+  const wait = /wait=(\d+)/.exec(q);
+  const autoRun = () => {
+    if (window.glbPrioritize) { glbPrioritize(m[1]); glbPrioritize('m_wolf'); glbPrioritize('m_golem'); glbPrioritize('m_dragon'); }
     startGame(m[1]);
     const sm = /sim=(\d+)/.exec(q);
     if (sm) {
       const P = G.player;
       if (/bot=1/.test(q)) { G.autoplay = true; P.laneFloor = 1; }
-      runSim(parseInt(sm[1], 10), (t) => { IN.keys.KeyW = t > 2; IN.lmb = false; });
+      runSim(parseInt(sm[1], 10), (t) => {
+        const secN = parseInt(sm[1], 10), cm = /cast=([A-Za-z,]+)/.exec(q), still = /still=1/.test(q);
+        IN.keys.KeyW = t > 2 && !still; IN.lmb = /lmb=1/.test(q) && t > secN - 1;
+        IN.keys.KeyQ = IN.keys.KeyE = IN.keys.ShiftLeft = false;
+        if (cm && t > secN - 0.7) for (const k of cm[1].split(',')) { if (k === 'Shift') IN.keys.ShiftLeft = true; else IN.keys['Key' + k] = true; }
+      });
       IN.keys = {};
       const alive = G.units.filter((u) => !u.dead);
       document.body.setAttribute('data-stat', JSON.stringify({ t: Math.round(G.time), kills: G.kills, minions: alive.filter((u) => u.type === 'minion').length, towers: G.towersLeft, over: G.over, lvl: P.level }));
     }
-  }
+  };
+  if (m && HEROES[m[1]]) { if (wait) setTimeout(autoRun, +wait[1]); else autoRun(); }
   if (window.lobbyInit && !m && !mock) window.lobbyInit();
   requestAnimationFrame(frame);
 });

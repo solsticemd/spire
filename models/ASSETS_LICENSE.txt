@@ -1,0 +1,4 @@
+Poly Haven (https://polyhaven.com) CC0 assets embedded in js/assets.js:
+- monastery_stone_floor, medieval_blocks_05 (textures)
+- qwantani_night_puresky (HDRI)
+- dark_rock (texture)

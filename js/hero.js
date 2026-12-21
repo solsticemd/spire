@@ -222,6 +222,8 @@ function castCone(u, key, sk, a) {
   swingCone(u, yaw, sk.range, sk.arc, dmg, sk.stun, 99);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   addFx('ring', u.x + fx * 2.2, u.y + 0.5, u.z + fz * 2.2, sk.range * 0.55, 0xffc04d, 0.3);
+  addFx('sphere', u.x + fx * 2.6, u.y + 1.1, u.z + fz * 2.6, sk.range * 0.3, 0xfff1b0, 0.18);
+  addFx('ring', u.x + fx * 2.6, u.y + 1.0, u.z + fz * 2.6, sk.range * 0.8, 0xffffff, 0.22);
   return true;
 }
 

@@ -4,6 +4,35 @@ const H = { over: null, octx: null, mini: null, mctx: null, mapFloor: -1, built:
 
 function $(id) { return document.getElementById(id); }
 
+const ICONS = {};
+function skillIcon(id, hue) {
+  const key = id + hue;
+  if (ICONS[key]) return ICONS[key];
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d');
+  const bg = g.createRadialGradient(48, 40, 6, 48, 48, 60);
+  bg.addColorStop(0, `hsl(${hue},60%,34%)`); bg.addColorStop(1, `hsl(${hue},55%,10%)`);
+  g.fillStyle = bg; g.fillRect(0, 0, 96, 96);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const gold = '#ffe08a', cy = '#9fe8ff';
+  const glow = (col, w) => { g.strokeStyle = col; g.lineWidth = w; g.shadowColor = col; g.shadowBlur = 10; };
+  switch (id) {
+    case 'netTrap': glow(cy, 3); for (let r = 12; r <= 36; r += 12) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); } g.closePath(); g.stroke(); } for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(48, 48); g.lineTo(48 + Math.cos(a) * 36, 48 + Math.sin(a) * 36); g.stroke(); } break;
+    case 'smoke': g.shadowBlur = 12; g.shadowColor = '#fff'; g.fillStyle = 'rgba(230,240,255,0.85)'; for (const [x, y, r] of [[36, 56, 16], [58, 52, 18], [48, 38, 17], [30, 42, 11], [66, 66, 11]]) { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } break;
+    case 'grapple': glow(gold, 4); g.beginPath(); g.moveTo(20, 76); g.lineTo(60, 36); g.stroke(); g.beginPath(); g.arc(66, 30, 14, 0.4, 4.4); g.stroke(); g.beginPath(); g.moveTo(74, 14); g.lineTo(80, 26); g.stroke(); break;
+    case 'pierce': glow(cy, 4); g.beginPath(); g.moveTo(10, 48); g.lineTo(86, 48); g.stroke(); g.beginPath(); g.moveTo(70, 34); g.lineTo(88, 48); g.lineTo(70, 62); g.stroke(); glow('#fff', 2); for (const x of [26, 44, 60]) { g.beginPath(); g.moveTo(x, 36); g.lineTo(x + 6, 60); g.stroke(); } break;
+    case 'wall': glow(gold, 4); g.beginPath(); g.moveTo(48, 12); g.lineTo(78, 24); g.lineTo(74, 56); g.quadraticCurveTo(70, 76, 48, 86); g.quadraticCurveTo(26, 76, 22, 56); g.lineTo(18, 24); g.closePath(); g.stroke(); glow(cy, 2); g.beginPath(); g.moveTo(48, 24); g.lineTo(48, 74); g.moveTo(30, 44); g.lineTo(66, 44); g.stroke(); break;
+    case 'cone': glow(gold, 4); g.beginPath(); g.moveTo(48, 80); g.lineTo(18, 28); g.arc(48, 80, 58, -2.1, -1.04); g.closePath(); g.stroke(); glow('#fff', 3); g.beginPath(); g.moveTo(36, 78); g.lineTo(62, 22); g.moveTo(52, 22); g.lineTo(72, 22); g.stroke(); break;
+    case 'dash': glow(cy, 5); for (const dy of [-16, 0, 16]) { g.beginPath(); g.moveTo(18, 48 + dy); g.lineTo(70, 48 + dy); g.lineTo(60, 40 + dy); g.moveTo(70, 48 + dy); g.lineTo(60, 56 + dy); g.stroke(); } break;
+    case 'floorBreak': glow(gold, 3); g.beginPath(); g.moveTo(48, 18); g.lineTo(42, 40); g.lineTo(58, 52); g.lineTo(40, 66); g.lineTo(50, 86); g.stroke(); g.beginPath(); g.moveTo(58, 52); g.lineTo(80, 48); g.moveTo(40, 66); g.lineTo(20, 70); g.stroke(); break;
+    default: glow(cy, 3); g.beginPath(); g.arc(48, 48, 22, 0, 6.3); g.stroke(); g.beginPath(); g.arc(48, 48, 6, 0, 6.3); g.stroke();
+  }
+  g.shadowBlur = 0;
+  const vg = g.createRadialGradient(48, 48, 30, 48, 48, 70); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = vg; g.fillRect(0, 0, 96, 96);
+  return (ICONS[key] = c.toDataURL());
+}
+
 function buildHud() {
   H.over = $('over'); H.octx = H.over.getContext('2d');
   H.mini = $('mini'); H.mctx = H.mini.getContext('2d');
@@ -12,7 +41,7 @@ function buildHud() {
   for (const k of SKILL_KEYS) {
     const d = document.createElement('div');
     d.className = 'sk'; d.id = 'sk' + k;
-    d.innerHTML = '<span class="k">' + (k === 'Shift' ? 'Shift' : k) + '</span><div class="n"></div><div class="r"></div><div class="cdv" style="display:none"></div>';
+    d.innerHTML = '<div class="ic"></div><span class="k">' + (k === 'Shift' ? 'Shift' : k) + '</span><div class="n"></div><div class="r"></div><div class="sweep"></div><div class="cdv" style="display:none"></div>';
     sk.appendChild(d);
   }
   document.querySelectorAll('#tabs button').forEach((b) => {
@@ -34,7 +63,7 @@ function buildHud() {
     let z = (my / H.mini.height) * 28 - 14;
     z = Math.max(-hz + 1, Math.min(hz - 1, z));
     G.player.nav = { x, z, f };
-    notice('자동 이동: ' + CONFIG.FLOOR_NAMES[f]);
+    notice('Moving to: ' + CONFIG.FLOOR_NAMES[f]);
   });
   H.mini.addEventListener('mousedown', (e) => e.stopPropagation());
   window.addEventListener('resize', resizeOver);
@@ -75,7 +104,7 @@ function drawBars() {
     if (!s) continue;
     const w = u.type === 'hero' ? 74 : u.type === 'structure' ? 90 : 34;
     const hh = u.type === 'minion' ? 4 : 7;
-    const col = u.team === P.team ? '#4da3ff' : '#ff5a5a';
+    const col = u.team === 2 ? '#e0b040' : u.team === P.team ? '#4da3ff' : '#ff5a5a';
     c.fillStyle = '#000a'; c.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, hh + 2);
     c.fillStyle = col; c.fillRect(s.x - w / 2, s.y, w * Math.max(0, u.hp / u.maxhp), hh);
     if (u.type === 'structure' && !structureOpen(u)) { c.fillStyle = '#ffffff99'; c.fillRect(s.x - w / 2, s.y, w, 2); }
@@ -103,24 +132,31 @@ function updateHud() {
   $('sBlue').textContent = G.kills[0];
   $('sRed').textContent = G.kills[1];
   $('sTime').textContent = fmtTime(G.time);
-  $('sTowers').textContent = '남은 포탑  파랑 ' + G.towersLeft[0] + ' · 빨강 ' + G.towersLeft[1];
-  $('pname').textContent = def.name + ' (' + def.role + ') · 레벨 ' + P.level;
+  $('sTowers').textContent = 'Towers left  Blue ' + G.towersLeft[0] + ' · Red ' + G.towersLeft[1];
+  if (!H.ptSet) { H.ptSet = 1; $('panel').style.setProperty('--pt', 'url(' + heroPt(P.heroId) + ')'); }
+  $('pname').textContent = def.name + ' (' + def.role + ') · Lv ' + P.level;
   $('hpf').style.width = Math.max(0, (P.hp / P.maxhp) * 100) + '%';
   $('hpt').textContent = Math.ceil(P.hp) + ' / ' + Math.ceil(P.maxhp);
   $('xpf').style.width = (P.level >= CONFIG.MAX_LEVEL ? 100 : (P.xp / xpNeed(P.level)) * 100) + '%';
   if (def.resource.type === 'ammo') {
     const rl = P.reloadEnd > G.time;
-    $('ammo').textContent = rl ? '재장전 중…' : '탄창 ' + '●'.repeat(P.ammo) + '○'.repeat(def.resource.max - P.ammo);
+    $('ammo').textContent = rl ? 'Reloading…' : 'Ammo ' + '●'.repeat(P.ammo) + '○'.repeat(def.resource.max - P.ammo);
   } else $('ammo').textContent = '';
   for (const k of SKILL_KEYS) {
     const sk = def.skills[k], el = $('sk' + k);
     el.querySelector('.n').textContent = sk.name;
+    if (!el._ic) { el._ic = 1; el.querySelector('.ic').style.backgroundImage = 'url(' + skillIcon(sk.id, k === 'Q' ? 200 : k === 'E' ? 150 : k === 'Shift' ? 40 : 330) + ')'; }
     const lock = (k === 'F' && P.level < CONFIG.ULT_LEVEL);
     el.classList.toggle('lock', lock);
-    el.querySelector('.r').textContent = lock ? 'Lv ' + CONFIG.ULT_LEVEL + ' 해금' : '●'.repeat(P.rank[k]) + '○'.repeat(3 - P.rank[k]);
+    el.querySelector('.r').textContent = lock ? 'Lv ' + CONFIG.ULT_LEVEL + ' unlock' : '●'.repeat(P.rank[k]) + '○'.repeat(3 - P.rank[k]);
     const cdv = el.querySelector('.cdv');
     const left = P.cd[k] - G.time;
-    if (left > 0) { cdv.style.display = 'flex'; cdv.textContent = Math.ceil(left); } else cdv.style.display = 'none';
+    const sw = el.querySelector('.sweep');
+    if (left > 0) {
+      cdv.style.display = 'flex'; cdv.textContent = left > 9.5 ? Math.ceil(left) : left.toFixed(1);
+      let tot = 10; try { tot = skillCd(P, k) || tot; } catch (e) { /* ignore */ }
+      sw.style.display = 'block'; sw.style.background = 'conic-gradient(rgba(0,0,0,0) ' + Math.max(0, 360 * (1 - left / tot)) + 'deg, rgba(4,8,18,0.78) 0)';
+    } else { cdv.style.display = 'none'; sw.style.display = 'none'; }
   }
   const fl = $('feed');
   fl.innerHTML = '';
@@ -131,9 +167,9 @@ function updateHud() {
     fl.appendChild(d);
   }
   const dm = $('deadmsg');
-  if (P.dead) { dm.style.display = 'block'; dm.textContent = '부활까지 ' + Math.max(0, Math.ceil(P.respawnAt - G.time)) + '초'; } else dm.style.display = 'none';
+  if (P.dead) { dm.style.display = 'block'; dm.textContent = 'Respawn in ' + Math.max(0, Math.ceil(P.respawnAt - G.time)) + 's'; } else dm.style.display = 'none';
   $('hurt').classList.toggle('on', !P.dead && G.time - P.lastHit < 0.12 && P.lastHit > 0 && P.hp < P.maxhp);
-  document.querySelectorAll('#tabs button')[3].textContent = '내 층(' + CONFIG.FLOOR_NAMES[P.floor] + ')';
+  document.querySelectorAll('#tabs button')[3].textContent = 'Current (' + CONFIG.FLOOR_NAMES[P.floor] + ')';
 }
 
 function drawMinimap() {
@@ -160,7 +196,7 @@ function drawMinimap() {
   for (const u of G.units) {
     if (u.dead || u.floor !== f) continue;
     if (u.team !== P.team && !u.seen) continue;
-    const col = u.team === 0 ? '#4da3ff' : '#ff5a5a';
+    const col = u.team === 2 ? '#e0b040' : u.team === 0 ? '#4da3ff' : '#ff5a5a';
     c.fillStyle = col;
     if (u.type === 'structure') {
       const s = u.kind === 'core' ? 9 : u.kind === 'inhib' ? 7 : 6;

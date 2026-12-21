@@ -84,3 +84,219 @@ button:disabled{background:#2c3a66!important;color:#8090b8!important;cursor:defa
 .tcol.t0 b{color:#7db4ff}.tcol.t1 b{color:#ff8a8a}
 .slot{padding:7px 8px;margin-top:6px;background:#17213f;border-radius:6px;font-size:14px}
 .slot.bot{color:#6f7ca3;background:#101830}
+
+/* ---- 롤풍 HUD 2차 ---- */
+#scorebar{background:linear-gradient(#141c33ee,#0a0f1eee);border:1px solid #8a7a4a;border-radius:6px;box-shadow:0 0 0 2px #0a0f1e,0 0 0 3px #4a4128,0 6px 18px #000a;padding:5px 26px}
+#sTime{color:#f0e6c8;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#panel{width:310px;padding:12px 14px 10px 84px;border-radius:8px;border:1px solid #8a7a4a;background:linear-gradient(#141c33f0,#090d1af0);box-shadow:0 0 0 2px #0a0f1e,0 0 0 3px #4a4128,0 8px 22px #000b}
+#panel::before{content:"";position:absolute;left:-6px;top:50%;transform:translateY(-50%);width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5b79c9,#1a2547 70%);border:3px solid #c8aa6e;box-shadow:0 0 0 2px #0a0f1e,0 0 14px #5b7cff66 inset,0 4px 12px #000b}
+#pname{color:#f0e6c8;font-size:13px;letter-spacing:.02em}
+.bar{border:1px solid #05080f;background:#0a0f1e;border-radius:2px;height:20px}
+.bar.xp{height:6px}
+#hpf{background:linear-gradient(#7ae582,#2e9e4a 55%,#1f7a37);box-shadow:inset 0 1px 0 #ffffff55}
+#xpf{background:linear-gradient(#c4b5fd,#7c5cd6)}
+#hpt{font-weight:700;letter-spacing:.03em}
+.bar.hp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 24px,#0007 24px 25px);pointer-events:none}
+.sk{width:70px;height:70px;padding:0;border:2px solid #8a7a4a;border-radius:8px;background:#0a0f1e;box-shadow:0 0 0 1px #05080f,0 0 0 3px #3a321d,0 6px 14px #000a}
+.sk .ic{position:absolute;inset:0;background-size:cover}
+.sk .k{z-index:3;top:2px;left:3px;background:#0a0f1ecc;color:#f0d080;border:1px solid #8a7a4a;border-radius:3px;padding:0 4px;font-size:11px;line-height:15px}
+.sk .n{position:absolute;left:0;right:0;bottom:12px;margin:0;z-index:2;font-size:10px;text-shadow:0 1px 2px #000,0 0 4px #000;color:#f6efd8}
+.sk .r{z-index:3;bottom:1px;font-size:9px;color:#f0d080;letter-spacing:1px;text-shadow:0 1px 2px #000}
+.sk .sweep{position:absolute;inset:0;z-index:4;display:none}
+.sk .cdv{z-index:5;background:transparent;font-size:20px;text-shadow:0 0 6px #000,0 2px 3px #000}
+.sk.lock{filter:grayscale(1) brightness(.55);opacity:1}
+#skills{gap:12px}
+#mapbox{border-radius:6px;border:1px solid #8a7a4a;background:linear-gradient(#141c33f0,#090d1af0);box-shadow:0 0 0 2px #0a0f1e,0 0 0 3px #4a4128,0 8px 22px #000b}
+#tabs button{border-radius:3px;background:#161f3a;border:1px solid #2c3a66;color:#d9d2b8}
+#tabs button.on{background:linear-gradient(#a8873f,#6c531f);color:#fff;border-color:#c8aa6e}
+#mini{border:1px solid #05080f;border-radius:2px}
+#feed div{border-left:3px solid #c8aa6e;border-radius:2px;background:linear-gradient(90deg,#0a0f1e00,#0a0f1ecc 30%)}
+
+/* ===== 테마 3차: 판타지 게임 UI ===== */
+@font-face{font-family:"SpireDisplay";src:url(fonts/display.woff2) format("woff2");font-display:block}
+@font-face{font-family:"SpireBody";src:url(fonts/body.woff2) format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"SpireDeco";src:url(fonts/deco.woff2) format("woff2");font-display:block}
+:root{--gold:#c8aa6e;--gold2:#f0e6c8;--goldd:#7a622c;--ink:#0a0d1c;--panel:#11172b}
+html,body{font-family:"SpireBody","Malgun Gothic",sans-serif;font-weight:700;letter-spacing:.01em}
+#scorebar,#sTime,.sk .k,.sk .cdv,#notice,#deadmsg,#pname,#tabs button,.card h1,.card h2,.hc b,#authForm button,#online button,#room button,#go,#end button,.tabs2 button,#scorebar b{font-family:"SpireDisplay","SpireBody",sans-serif;font-weight:400}
+#help,#mapHint,#sTowers,.small,.sub,.hc p,.hc ul,#feed{font-weight:400;font-family:"SpireBody",sans-serif}
+/* 메뉴 배경 */
+#start,#room,#auth,#paused,#end{background:radial-gradient(ellipse at 50% 40%,#0000 0,#05071299 70%,#020309dd 100%),url(img/bg.jpg) center/cover #070b16}
+#paused{background:#05071288}
+/* 패널: 석재+금장 프레임 */
+.card{position:relative;background:
+ radial-gradient(ellipse at 50% 0,#2a3358aa,#0000 60%),
+ url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .6  0 0 0 0 .6  0 0 0 0 .8  0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"),
+ linear-gradient(#141a30f2,#0a0e1ef7);
+ border:1px solid var(--gold);border-radius:3px;padding:34px 40px;
+ box-shadow:0 0 0 3px #05070f,0 0 0 4px var(--goldd),0 24px 60px #000c,inset 0 0 40px #000a}
+.card::before,.card::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--gold);pointer-events:none}
+.card::before{left:-8px;top:-8px;border-right:0;border-bottom:0}
+.card::after{right:-8px;bottom:-8px;border-left:0;border-top:0}
+.card h1{font-size:56px;letter-spacing:.14em;margin:0 0 4px;background:linear-gradient(#fff6d8,#e6c577 45%,#9b7a30);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 18px #c8aa6e55)}
+.card h1::after{content:"";display:block;height:14px;margin:6px auto 0;width:260px;background:
+ linear-gradient(90deg,#0000,var(--gold) 30%,var(--gold) 70%,#0000) center/100% 1px no-repeat,
+ conic-gradient(from 45deg at 50% 50%,var(--gold) 25%,#0000 0 50%,var(--gold) 0 75%,#0000 0) center/10px 10px no-repeat;filter:none}
+.card h2{color:var(--gold2);letter-spacing:.1em}
+.sub{color:#c9c3ae}
+/* 버튼 */
+#authForm button,#online button,#room button,#go,#end button,button#go{
+ background:linear-gradient(#3a4a8c,#1b2650 55%,#141c3c);color:var(--gold2);border:1px solid var(--gold);border-radius:2px;
+ padding:12px 22px;font-size:17px;letter-spacing:.08em;text-shadow:0 2px 2px #000;
+ box-shadow:inset 0 1px 0 #ffffff33,inset 0 0 0 1px #05070f,0 0 0 1px #05070f,0 4px 10px #000a;transition:filter .15s,transform .1s}
+#authForm button:hover,#online button:hover,#room button:hover,#go:hover{filter:brightness(1.35);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #05070f,0 0 14px #c8aa6e88}
+#authForm button:active,#online button:active,#go:active{transform:translateY(1px)}
+#authForm #aGo,#qm,#rStart{background:linear-gradient(#e6c577,#b48a37 50%,#7a5a1c);color:#1a1204;text-shadow:0 1px 0 #ffe9ae;border-color:#ffe3a1}
+.sec{background:linear-gradient(#2a3150,#161c33)!important;color:var(--gold2)!important}
+button:disabled{background:#161a2a!important;color:#6a6f86!important;border-color:#3a3d52!important;box-shadow:none!important;text-shadow:none!important}
+.link{color:#d8bd7c!important;text-decoration:none!important;border-bottom:1px dotted #d8bd7c88!important;font-family:"SpireBody"!important;font-size:13px!important}
+.tabs2{gap:0}
+.tabs2 button{border-radius:0;background:#0d1226;color:#9c9680;border:1px solid #4a4128;font-size:16px;padding:9px 26px;text-shadow:none;letter-spacing:.1em}
+.tabs2 button.on{background:linear-gradient(#a8873f,#6c531f);color:#fff7dc;border-color:var(--gold);text-shadow:0 1px 2px #000}
+input{background:#070a16cc;border:1px solid #4a4128;border-bottom:1px solid var(--gold);border-radius:2px;color:var(--gold2);font-family:"SpireBody";font-weight:700;box-shadow:inset 0 2px 8px #000a}
+input::placeholder{color:#6f6c5c}
+input:focus{outline:0;border-color:#ffe3a1;box-shadow:inset 0 2px 8px #000a,0 0 10px #c8aa6e66}
+.err{color:#ff9a8a}
+/* 영웅 카드 */
+.hc{border-radius:2px;background:linear-gradient(#10162b,#090c1b);border:1px solid #4a4128;box-shadow:inset 0 0 24px #000a;position:relative;transition:transform .15s,border-color .15s}
+.hc:hover{border-color:var(--gold);transform:translateY(-3px)}
+.hc.sel{border-color:#ffe3a1;background:linear-gradient(#232b52,#0d1226);box-shadow:inset 0 0 24px #000a,0 0 18px #c8aa6e66}
+.hc b{font-size:22px;color:var(--gold2);letter-spacing:.06em}
+.hc .role{color:#c8aa6e}
+.tcol{border-radius:2px;background:#0a0e1d;border:1px solid #4a4128}
+.slot{border-radius:2px;background:#151b33;border-left:3px solid var(--gold)}
+/* 인게임 보강 */
+#scorebar{font-family:"SpireDisplay"}
+#scorebar b{font-size:24px}
+#sTime{font-size:19px;color:var(--gold2)}
+#notice{font-size:34px;letter-spacing:.12em;color:#fff2c4;text-shadow:0 0 18px #c8aa6e,0 3px 0 #000}
+#deadmsg{border:1px solid var(--gold);border-radius:2px;background:#05070fd8;font-size:28px;letter-spacing:.1em;color:#ffb3a8}
+#pname{font-size:15px;color:var(--gold2)}
+.sk .n{font-family:"SpireBody";font-weight:700}
+#tabs button{font-size:13px;letter-spacing:.04em}
+#help{background:#05070f99;border-left:2px solid var(--gold);border-radius:0}
+#feed div{font-size:13px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:radial-gradient(ellipse at center,#0000 55%,#0008 100%)}
+#tabs button{font-size:12px;white-space:nowrap;padding:4px 0}
+/* ===== 로고 ===== */
+.logobox{margin:-6px auto 4px;width:300px}
+.logobox .logo{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 22px #5fd4ff44)}
+#auth .logobox{width:340px}
+.sub{letter-spacing:.04em}
+.tabs2 button,#authForm button,#online button,#room button,#go,#end button{letter-spacing:.12em;font-family:"SpireDeco","SpireDisplay",sans-serif!important;font-weight:400}
+/* ===== 영웅 카드 ===== */
+#heroes{gap:18px}
+.card:has(#heroes){max-width:760px}
+.hc{width:300px;padding:0;overflow:hidden;text-align:left}
+.hc .pt{height:250px;background-size:cover;background-position:center 18%;position:relative;border-bottom:1px solid var(--gold)}
+.hc .pt::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 55%,#0a0e1ee8),radial-gradient(ellipse at center,#0000 55%,#0008)}
+.hc .rl{position:absolute;left:10px;top:10px;z-index:2;background:#0a0e1ecc;border:1px solid var(--gold);color:var(--gold2);padding:2px 10px;font:12px "SpireDeco";letter-spacing:.16em;text-transform:uppercase}
+.hc .bd{padding:10px 14px 14px;margin-top:-52px;position:relative;z-index:2}
+.hc .bd b{font:34px/1.1 "SpireDeco",serif;letter-spacing:.14em;color:var(--gold2);text-shadow:0 3px 6px #000;display:block}
+.hc .ttl{color:var(--gold);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin:2px 0 8px;font-family:"SpireDeco"}
+.hc p{font-size:13px;color:#d6d0ba;margin:0 0 8px;min-height:36px}
+.hc .pv{font-size:12px;color:#aeb6d4;margin-bottom:10px;line-height:1.35}
+.hc .pv u{text-decoration:none;color:var(--gold);font:11px "SpireDeco";letter-spacing:.12em;margin-right:4px}
+.hc .sis{display:flex;gap:8px}
+.hc .si{flex:1;text-align:center;font-size:10px;color:#cfc8ae;min-width:0}
+.hc .si i{display:block;width:100%;aspect-ratio:1;background-size:cover;border:1px solid var(--gold);box-shadow:0 0 0 1px #05070f,0 3px 8px #000a}
+.hc .si em{font:normal 10px "SpireDeco";color:var(--gold);letter-spacing:.1em;display:block;margin-top:3px}
+.hc .si span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc .si span{white-space:normal;line-height:1.15;font-size:10px;min-height:24px}
+
+/* ===== HUD 3차: 이미지 프레임 ===== */
+#scorebar,#panel,#mapbox{border:0;border-radius:0;box-shadow:0 10px 24px #000b;
+ border-image:url(img/ui/panel.png) 30 fill / 15px stretch;background:url(img/ui/interior.jpg);background-clip:padding-box;
+ -webkit-border-image:url(img/ui/panel.png) 30 fill / 15px stretch}
+#scorebar,#panel,#mapbox{background-color:#0d1326}
+#scorebar{padding:7px 28px}
+#panel{padding:14px 16px 12px 92px;width:330px}
+#panel::before{border-radius:50%;left:-14px;top:50%;width:96px;height:96px;border:0;box-shadow:none;
+ background:url(img/ui/ring.png) center/100% 100% no-repeat,var(--pt,none) center/74% 74% no-repeat,radial-gradient(circle at 35% 30%,#5b79c9,#1a2547 62%) center/74% 74% no-repeat;
+ filter:drop-shadow(0 4px 8px #000b)}
+.sk{border:0;border-radius:0;background:#0a0f1e;box-shadow:0 6px 14px #000a;width:72px;height:72px;overflow:visible}
+.sk::after{content:"";position:absolute;inset:-6px;border-image:url(img/ui/slot.png) 16 fill / 8px stretch;pointer-events:none;z-index:6;border-style:solid;border-width:8px;background:none}
+.sk .ic{inset:0}
+#skills{gap:16px}
+#tabs button{border-radius:0}
+/* ===== 도감 패널 (상점풍 3단) ===== */
+#codex{position:fixed;inset:0;z-index:9;background:#02030ad0;align-items:center;justify-content:center}
+.cx-win{width:min(960px,94vw);height:min(560px,86vh);display:flex;flex-direction:column;border:15px solid transparent;
+ border-image:url(img/ui/panel.png) 30 fill / 15px stretch;background:url(img/ui/interior.jpg),#0d1326;background-clip:padding-box;box-shadow:0 20px 60px #000}
+.cx-top{display:flex;justify-content:center;align-items:center;position:relative;height:46px;font:22px "SpireDeco";letter-spacing:.28em;color:var(--gold2);text-shadow:0 2px 3px #000;border-bottom:1px solid #4a4128;background:linear-gradient(#1a2347,#0e1430)}
+.cx-x{position:absolute;right:10px;top:6px;width:30px;height:30px;background:linear-gradient(#3a4a8c,#141c3c);border:1px solid var(--gold);color:var(--gold2);font-size:20px;cursor:pointer;padding:0;line-height:1}
+.cx-body{flex:1;display:grid;grid-template-columns:190px 1fr 300px;min-height:0}
+.cx-cats{border-right:1px solid #4a4128;padding:10px 0;overflow:auto;background:#080c1acc}
+.cx-cats button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#a8a284;padding:9px 16px;font:15px "SpireDeco";letter-spacing:.1em;cursor:pointer}
+.cx-cats button:hover{color:var(--gold2);background:#ffffff0d}
+.cx-cats button.on{color:#ffe9ae;border-left-color:var(--gold);background:linear-gradient(90deg,#c8aa6e33,#0000)}
+.cx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px;overflow:auto;align-content:start}
+.cx-it{position:relative;display:grid;grid-template-columns:50px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:6px 8px;background:#0a1022cc;border:1px solid #2a3150;cursor:pointer}
+.cx-it:hover{border-color:var(--gold)}
+.cx-it.sel{border-color:#ffe3a1;box-shadow:0 0 12px #c8aa6e77,inset 0 0 16px #c8aa6e22}
+.cx-it i{grid-row:1/3;width:50px;height:50px;background-size:cover;border:1px solid var(--gold);box-shadow:0 0 0 1px #05070f}
+.cx-it b{font:14px "SpireBody";color:var(--gold2);align-self:end}
+.cx-it span{font:11px "SpireBody";color:#8e94b0;align-self:start}
+.cx-det{border-left:1px solid #4a4128;padding:16px;overflow:auto;background:#080c1acc}
+.cx-hd{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.cx-hd i{width:72px;height:72px;background-size:cover;border:2px solid var(--gold);box-shadow:0 0 0 2px #05070f,0 0 14px #c8aa6e55}
+.cx-hd b{display:block;font:22px "SpireDeco";color:var(--gold2);letter-spacing:.08em}
+.cx-hd span{font:12px "SpireBody";color:var(--gold);letter-spacing:.12em}
+.cx-det p{font:400 13px/1.5 "SpireBody";color:#d6d0ba}
+.cx-st{margin-top:14px;border-top:1px solid #4a4128}
+.cx-st div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #1f2540;font:13px "SpireBody"}
+.cx-st u{text-decoration:none;color:#8e94b0}.cx-st em{font-style:normal;color:#ffe9ae;text-align:right}
+#codexBtn{background:linear-gradient(#2a3150,#161c33);color:var(--gold2);border:1px solid var(--gold);border-radius:2px;padding:12px 22px;font-size:17px;letter-spacing:.12em;text-shadow:0 2px 2px #000;box-shadow:inset 0 1px 0 #ffffff33,inset 0 0 0 1px #05070f,0 4px 10px #000a;cursor:pointer;font-family:"SpireDeco",sans-serif;font-weight:400}
+#codexBtn:hover{filter:brightness(1.35)}
+
+/* champion grid */
+#heroes{gap:10px;max-height:300px;overflow:auto;padding:4px}
+.ht{width:84px;cursor:pointer;text-align:center;transition:transform .12s}
+.ht:hover{transform:translateY(-2px)}
+.ht .sq{width:84px;height:84px;background-size:cover;background-position:center;border:3px solid #6b5a30;box-shadow:0 0 0 1px #1a1408,inset 0 0 12px #000a;display:flex;align-items:center;justify-content:center}
+.ht.sel .sq{border-color:#ffd869;box-shadow:0 0 14px #ffd86999,0 0 0 1px #1a1408}
+.ht b{display:block;margin-top:4px;font:12px SpireBody,sans-serif;color:#e8dcb8;letter-spacing:.5px}
+.ht.rnd .sq{background:linear-gradient(135deg,#2a2347,#12182d)}
+.ht.rnd .sq span{font:36px SpireDisplay,serif;color:#ffd869}
+#hdetail{display:flex;justify-content:center;margin-bottom:12px}
+#hdetail .hc{cursor:default}
+
+#modes{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}
+#modes button{font:13px SpireDeco,SpireBody,serif;letter-spacing:1px;padding:7px 14px;background:#10162c;color:#bfae7c;border:1px solid #5a4a28;cursor:pointer}
+#modes button.on{background:linear-gradient(#3a2f16,#1c160a);color:#ffe08a;border-color:#ffd869;box-shadow:0 0 10px #ffd86955}
+
+/* party-style team row */
+#team{display:flex;gap:10px;justify-content:center;margin:6px 0 14px}
+.tp{width:128px;height:248px;position:relative;text-align:center;padding-top:8px;background:linear-gradient(#141b38,#0a0f22 70%);border:1px solid #4a3d22;box-shadow:inset 0 0 22px #0008}
+.tp.me{height:268px;margin-top:-10px;border-color:#d9b04a;box-shadow:0 0 18px #ffd86933,inset 0 0 22px #0008;background:linear-gradient(#1c2650,#0a0f22 70%)}
+.tp .em{position:relative;height:96px}
+.tp .wg{position:absolute;top:8px;width:70px;height:48px}
+.tp .wg:nth-child(1){left:-6px}.tp .wg:nth-child(2){right:-6px}
+.tp .rg{position:absolute;left:50%;top:6px;width:68px;height:68px;margin-left:-34px;border-radius:50%;background:radial-gradient(#1b2347,#0a0e20);border:3px solid #c9a24a;box-shadow:0 0 0 2px #1a1408,0 0 14px #5ab0ff55;overflow:hidden}
+.tp .pp{width:100%;height:100%;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font:30px SpireDisplay,serif;color:#ffd869}
+.tp b{display:block;font:13px SpireBody,sans-serif;color:#e8dcb8;margin-top:10px}
+.tp span{display:block;font:11px SpireBody,sans-serif;color:#9fb0d8;margin-top:6px;letter-spacing:.5px}
+.tp em{display:block;font:italic 10px SpireBody,sans-serif;color:#7d8cb4;margin-top:3px;height:12px}
+.tp .sp{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:6px;justify-content:center}
+.tp .sp i{width:26px;height:26px;border-radius:50%;border:2px solid #6b5a30;background:#10162c center/cover}
+
+#ctlrow{display:flex;gap:8px;justify-content:center;align-items:center;margin:4px 0 10px;font:13px SpireBody,sans-serif;color:#cdbf94}
+#ctlrow select{background:#10162c;color:#ffe08a;border:1px solid #5a4a28;padding:4px 8px;font:13px SpireBody,sans-serif}
+#ctlrow label{margin-left:14px;color:#9fb0d8}
+/* 한 화면에 들어오게 압축 */
+.tp{height:196px;width:118px}.tp.me{height:212px}
+.tp .em{height:78px}.tp .rg{width:58px;height:58px;margin-left:-29px}.tp .wg{width:62px;height:42px;top:4px}
+.tp b{margin-top:2px}.tp span{margin-top:3px}.tp .sp{bottom:8px}.tp .sp i{width:22px;height:22px}
+#heroes{max-height:214px}
+.ht{width:74px}.ht .sq{width:74px;height:74px}
+#start .logobox{transform:scale(.8);margin:-14px 0 -18px}
+#start{overflow-y:auto;align-items:flex-start}
+#start .card{margin:10px auto}
+#start .logobox{transform:scale(.6);margin:-34px 0 -36px}
+#start .sub{margin:0 0 8px;font-size:12px}
+#heroes{max-height:190px}
+#ctlw{width:auto!important;height:auto!important;vertical-align:middle;margin-right:6px;background:none!important;border:0!important;padding:0!important}
+#start .logobox{transform:none;margin:0 auto 4px;text-align:center}
+#start .logobox svg{width:210px;height:auto;display:block;margin:0 auto}
+#start .sub{display:none}
+#team{margin:0 0 8px}

@@ -138,12 +138,12 @@ function addStructure(kind, team, floor, x, name) {
 
 function buildStructures() {
   for (const team of [0, 1]) {
-    const cores = addStructure('core', team, 1, 93, '심장');
+    const cores = addStructure('core', team, 1, 93, 'Core');
     const inhibs = [];
     for (let f = 0; f < 3; f++) {
-      const t1 = addStructure('tower', team, f, 34, CONFIG.FLOOR_NAMES[f] + ' 외곽 포탑');
-      const t2 = addStructure('tower', team, f, 58, CONFIG.FLOOR_NAMES[f] + ' 내곽 포탑');
-      const ih = addStructure('inhib', team, f, 76, CONFIG.FLOOR_NAMES[f] + ' 억제기');
+      const t1 = addStructure('tower', team, f, 34, CONFIG.FLOOR_NAMES[f] + ' Outer Tower');
+      const t2 = addStructure('tower', team, f, 58, CONFIG.FLOOR_NAMES[f] + ' Inner Tower');
+      const ih = addStructure('inhib', team, f, 76, CONFIG.FLOOR_NAMES[f] + ' Inhibitor');
       t2.prereq = t1; ih.prereq = t2;
       inhibs.push(ih);
     }
@@ -275,7 +275,7 @@ function addXP(h, amt) {
       if (ks.length) h.rank[ks[0]]++;
     }
     h.hp = Math.min(h.maxhp, h.hp + h.maxhp * 0.12);
-    if (h.isPlayer) pushFeed('레벨 ' + h.level + '!', '#ffd23f');
+    if (h.isPlayer) pushFeed('Level ' + h.level + '!', '#ffd23f');
   }
 }
 
@@ -294,11 +294,21 @@ function killUnit(u, killer) {
       pushFeed(killer.name + ' → ' + u.name, killer.team === 0 ? '#7db4ff' : '#ff8a8a');
     } else {
       G.kills[1 - u.team]++;
-      pushFeed(u.name + ' 전사', '#cccccc');
+      pushFeed(u.name + ' slain', '#cccccc');
     }
   } else if (u.type === 'minion') {
     G.scene.remove(u.mesh);
-    if (killer) giveXP(killer.team, u.x, u.floor, CONFIG.MINION_XP * (u.mtype === 'siege' ? 2 : 1), killer.type === 'hero' ? killer : null);
+    if (u.team === 2) {
+      if (killer && killer.team !== 2) {
+        const big = u.mtype === 'dragon' || u.mtype === 'colossus';
+        giveXP(killer.team, u.x, u.floor, u.mtype === 'colossus' ? 600 : big ? 400 : u.mtype === 'golem' ? 160 : 70, big ? null : (killer.type === 'hero' ? killer : null));
+        if (big) {
+          for (const h of G.units) if (h.type === 'hero' && !h.dead && h.team === killer.team) h.hp = Math.min(h.maxhp, h.hp + h.maxhp * 0.3);
+          pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' slew the Elder Drake', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
+        }
+      }
+      addFx('ring', u.x, u.y + 0.5, u.z, u.radius * 3, 0xd9a441, 0.5);
+    } else if (killer) giveXP(killer.team, u.x, u.floor, CONFIG.MINION_XP * (u.mtype === 'siege' ? 2 : 1), killer.type === 'hero' ? killer : null);
     else giveXP(1 - u.team, u.x, u.floor, 10);
     addFx('ring', u.x, u.y + 0.5, u.z, 1.2, 0xffffff, 0.3);
   } else if (u.type === 'structure') {
@@ -308,7 +318,7 @@ function killUnit(u, killer) {
     addFx('ring', u.x, u.y + 1, u.z, u.radius * 4, 0xffa500, 0.8);
     addFx('ring', u.x, u.y + 3, u.z, u.radius * 3, 0xffffff, 0.6);
     if (u.kind === 'tower') G.towersLeft[u.team]--;
-    pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' 파괴', u.team === 0 ? '#ff8a8a' : '#7db4ff');
+    pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' destroyed', u.team === 0 ? '#ff8a8a' : '#7db4ff');
     if (killer) giveXP(killer.team, u.x, u.floor, 80);
     if (u.kind === 'core') endGame(1 - u.team);
   }
@@ -323,9 +333,9 @@ function endGame(winner) {
   const el = document.getElementById('end');
   el.style.display = 'flex';
   const win = G.player && G.player.team === winner;
-  document.getElementById('endTitle').textContent = win ? '승리!' : '패배';
-  document.getElementById('endSub').textContent = (win ? '상대의 심장을 부쉈습니다. ' : '우리 심장이 부서졌습니다. ') +
-    '처치 ' + G.player.kills + ' · 사망 ' + G.player.deaths + ' · ' + fmtTime(G.time);
+  document.getElementById('endTitle').textContent = win ? 'VICTORY' : 'DEFEAT';
+  document.getElementById('endSub').textContent = (win ? 'You destroyed the enemy core. ' : 'Your core was destroyed. ') +
+    'Kills ' + G.player.kills + ' · Deaths ' + G.player.deaths + ' · ' + fmtTime(G.time);
 }
 
 function fmtTime(t) {
@@ -486,12 +496,87 @@ function towerAI(s, dt) {
   dealDamage(s, tgt, s.ad * mul);
 }
 
+// ---------- 정글 몬스터 ----------
+function campList() {
+  const L = [];
+  for (const f of [0, 1]) {
+    const hz = FLOOR_HALF_Z[f] - (f === 0 ? 6 : 5);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      L.push({ kind: sz < 0 ? 'golem' : 'wolf', n: sz < 0 ? 1 : 3, x: sx * 34, z: sz * hz, floor: f, respawn: 60, name: sz < 0 ? 'Stone Golem' : 'Wolf Pack' });
+    }
+  }
+  L.push({ kind: 'colossus', n: 1, x: 0, z: -9.5, floor: 2, respawn: 240, name: 'Ancient Colossus', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
+  L.push({ kind: 'dragon', n: 1, x: 0, z: -(FLOOR_HALF_Z[0] - 8), floor: 0, respawn: 150, name: 'Elder Drake', boss: 1 });
+  return L;
+}
+function spawnMonster(kind, x, z, floor, camp) {
+  const d = MINIONS[kind];
+  const u = {
+    id: G.nextId++, type: 'minion', mtype: kind, team: 2, name: '', x, z, y: CONFIG.FLOOR_Y[floor], vy: 0, kx: 0, kz: 0, yaw: Math.random() * 6.28,
+    radius: d.radius, height: d.height, hp: d.hp, maxhp: d.hp, ad: d.dmg, armor: d.armor, as: d.as, baseSpeed: d.speed, range: d.range,
+    dead: false, grounded: true, fallY: 0, lastHit: -99, stun: 0, root: 0, slowUntil: 0, slowMul: 1, dashUntil: 0, nextAtk: 0, floor,
+    target: null, scanT: 0, revealUntil: 0, home: { x, z }, camp,
+  };
+  u.mesh = minionMesh(kind, 2);
+  G.scene.add(u.mesh);
+  G.units.push(u);
+  return u;
+}
+function updateCamps(dt) {
+  if (NET.role === 'guest' || G.mode === 'aram') return;
+  if (!G.camps) G.camps = campList().map((c) => Object.assign(c, { alive: [], at: c.first || 8 }));
+  for (const c of G.camps) {
+    c.alive = c.alive.filter((m) => !m.dead);
+    if (c.alive.length === 0 && c.cleared == null && c.spawned) { c.cleared = G.time; c.at = G.time + c.respawn; }
+    if (c.alive.length === 0 && G.time >= c.at) {
+      for (let i = 0; i < c.n; i++) {
+        const a = (i / c.n) * 6.28;
+        c.alive.push(spawnMonster(c.kind, c.x + (c.n > 1 ? Math.cos(a) * 2.2 : 0), c.z + (c.n > 1 ? Math.sin(a) * 2.2 : 0), c.floor, c));
+      }
+      c.spawned = true; c.cleared = null;
+      if (c.boss) pushFeed(c.name + ' has spawned', c.boss === 2 ? '#d08aff' : '#ffcf5a');
+    }
+  }
+}
+function monsterAI(u, dt) {
+  if (u.stun > G.time) { groundMove(u, dt, 0, 0, 0); return; }
+  u.scanT -= dt;
+  const away = Math.hypot(u.x - u.home.x, u.z - u.home.z);
+  if (u.scanT <= 0 || !u.target || u.target.dead) {
+    u.scanT = 0.3;
+    const provoked = G.time - u.lastHit < 5;
+    u.target = nearestEnemy(u, provoked ? 14 : 5.5, (e) => e.type === 'hero' || e.type === 'minion');
+    if (u.camp && u.camp.boss === 1 && !u.target) u.target = null;
+  }
+  let wx = 0, wz = 0;
+  const tgt = u.target;
+  if (tgt && !tgt.dead && away < 20) {
+    const d = hdist(u, tgt) - tgt.radius;
+    const dx = tgt.x - u.x, dz = tgt.z - u.z, l = Math.hypot(dx, dz) || 1;
+    u.yaw = Math.atan2(-dx, -dz);
+    if (d > u.range - 0.4) { wx = dx / l; wz = dz / l; }
+    else if (G.time >= u.nextAtk) {
+      u.nextAtk = G.time + 1 / u.as;
+      dealDamage(u, tgt, u.ad);
+      addFx('ring', tgt.x, tgt.y + 0.3, tgt.z, 1.6, 0xffb060, 0.2);
+    }
+  } else {
+    u.target = null;
+    if (away > 0.8) {
+      const dx = u.home.x - u.x, dz = u.home.z - u.z, l = Math.hypot(dx, dz) || 1;
+      wx = dx / l; wz = dz / l; u.yaw = Math.atan2(-dx, -dz);
+      u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.12 * dt);
+    }
+  }
+  groundMove(u, dt, wx, wz, u.baseSpeed);
+}
+
 // ---------- 웨이브 ----------
 function queueWave() {
   G.waveNo++;
   let delay = 0;
   for (const team of [0, 1]) {
-    for (let f = 0; f < 3; f++) {
+    for (const f of (G.mode === 'aram' ? [1] : [0, 1, 2])) {
       const seq = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'];
       if (G.waveNo % 3 === 0) seq.push('siege');
       seq.forEach((tp, i) => G.spawnQueue.push({ at: G.time + delay + i * 0.7, type: tp, team, floor: f }));
@@ -524,7 +609,7 @@ function seenBy(e, team, allies) {
 }
 
 function updateVision() {
-  const allies = [[], []];
+  const allies = [[], [], []];
   for (const u of G.units) if (!u.dead) allies[u.team].push(u);
   const mt = G.player.team;
   for (const e of G.units) {

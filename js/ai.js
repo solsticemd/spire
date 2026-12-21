@@ -72,7 +72,7 @@ function botThink(u) {
     const h = near(heroes);
     if (h && ranged && losClear(u, h)) { b.fire = botAim(u, h); b.faceE = h; }
     if (h && !ranged) { b.faceE = null; }
-    if (h && hdist(u, h) < 14 && u.heroId === 'lin' && u.cd.E <= G.time) {
+    if (h && hdist(u, h) < 14 && HEROES[u.heroId].skills.E.id === 'smoke' && u.cd.E <= G.time) {
       castSkill(u, 'E', { o: eyeOf(u), d: V3(0, -1, 0) });
     }
     return;

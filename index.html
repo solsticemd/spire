@@ -2,20 +2,29 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>스파이어 (가제)</title>
+<title>SPIRE</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:search" content="스파이어는 3개 층으로 쌓인 탑에서 1인칭과 3인칭을 오가며 싸우는 영웅 팀 대전 게임 프로토타입입니다. 영웅 린과 바르크 중 하나를 골라 봇 팀과 3대3 라인전을 하고, 상대의 심장을 부수면 이깁니다. 3D 브라우저 게임이고 MOBA와 1인칭 슈터를 합친 느낌입니다.">
 <link rel="stylesheet" href="style.css">
+<script>if(/showcodex/.test(location.search))document.write("<style>#start,#auth{display:none!important}</style>");if(/showstart/.test(location.search))document.write("<style>#auth{display:none!important}#start{display:flex!important}</style>");if(/showauth/.test(location.search))document.write("<style>#start{display:none!important}#auth{display:flex!important}</style>");if(/nohud/.test(location.search))document.write("<style>#hud,#over{display:none!important}</style>")</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#f3d98c"/><stop offset=".55" stop-color="#c8963a"/><stop offset=".8" stop-color="#8a5f1c"/><stop offset="1" stop-color="#e8c373"/></linearGradient>
+<linearGradient id="gS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe9ff"/><stop offset="1" stop-color="#2a6ea8"/></linearGradient>
+<linearGradient id="gW" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a5a1c"/><stop offset=".5" stop-color="#f0d284"/><stop offset="1" stop-color="#b4872f"/></linearGradient>
+<radialGradient id="gB" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7fe8ff" stop-opacity=".85"/><stop offset="1" stop-color="#7fe8ff" stop-opacity="0"/></radialGradient>
+<filter id="fS" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".9"/></filter>
+<g id="wgd"><path d="M268 118 C230 112 190 92 120 50 C150 92 176 116 214 132 C188 130 160 122 138 108 C160 138 206 152 262 150Z" fill="url(#gW)" stroke="#3a2a0c" stroke-width="2"/>
+ <path d="M262 140 C226 142 196 134 176 124 M258 128 C226 126 200 116 182 104 M252 116 C226 110 206 98 188 82" stroke="#3a2a0c" stroke-width="1.6" fill="none" opacity=".7"/></g></defs></svg>
 <canvas id="game"></canvas>
 <canvas id="over"></canvas>
 
 <div id="hud" style="display:none">
   <div id="scorebar">
-    <span class="tb">파랑 <b id="sBlue">0</b></span>
+    <span class="tb">BLUE <b id="sBlue">0</b></span>
     <span id="sTime">0:00</span>
-    <span class="tr"><b id="sRed">0</b> 빨강</span>
+    <span class="tr"><b id="sRed">0</b> RED</span>
     <div id="sTowers"></div>
   </div>
   <div id="feed"></div>
@@ -33,62 +42,112 @@
   <div id="skills"></div>
 
   <div id="mapbox">
-    <div id="tabs"><button data-f="2">첨탑층</button><button data-f="1">중앙층</button><button data-f="0">기반층</button><button data-f="-1" class="on">내 층</button></div>
+    <div id="tabs"><button data-f="2">Summit</button><button data-f="1">Mid</button><button data-f="0">Base</button><button data-f="-1" class="on">내 층</button></div>
     <canvas id="mini" width="320" height="120"></canvas>
-    <div id="mapHint">미니맵 우클릭: 자동 이동 · C: 층 바꾸기</div>
+    <div id="mapHint">Minimap right-click: auto-move · C: change floor</div>
   </div>
-  <div id="help">WASD 이동 · Space 점프 · 좌클릭 공격(조준 방향 표시) · 우클릭 조준(린) · Q E Shift F 스킬 · R 재장전 · P 일시정지 · 방향키로도 시점 조작</div>
+  <div id="help">WASD move · Space jump · LMB attack (aim indicator) · RMB aim (Lin) · Q E Shift F skills · R reload · B recall · V shop · P pause · Arrow keys rotate camera</div>
 </div>
 
 <div id="auth" style="display:none">
   <div class="card">
-    <h1>스파이어</h1>
-    <p class="sub">온라인 대전은 계정이 있어야 해요.</p>
-    <div class="tabs2"><button id="tLogin" class="on" type="button">로그인</button><button id="tSign" type="button">회원가입</button></div>
+    <div class="logobox"><svg class="logo" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" aria-label="SPIRE">
+
+<ellipse cx="280" cy="92" rx="150" ry="90" fill="url(#gB)"/>
+<g filter="url(#fS)">
+ <!-- wings -->
+ 
+ <use href="#wgd"/><use href="#wgd" transform="translate(560 0) scale(-1 1)"/>
+ <!-- ring -->
+ <circle cx="280" cy="104" r="58" fill="none" stroke="url(#gG)" stroke-width="5"/>
+ <circle cx="280" cy="104" r="50" fill="#0a1022" stroke="#3a2a0c" stroke-width="2"/>
+ <!-- spire tower -->
+ <path d="M280 14 L292 70 L300 70 L296 150 L264 150 L260 70 L268 70Z" fill="url(#gS)" stroke="#1a2a46" stroke-width="2"/>
+ <path d="M280 14 L292 70 L280 150 Z" fill="#fff" opacity=".28"/>
+ <path d="M262 96 H298 M263 120 H297" stroke="#c8aa6e" stroke-width="3"/>
+ <path d="M254 150 H306 L314 160 H246Z" fill="url(#gG)" stroke="#3a2a0c" stroke-width="2"/>
+ <path d="M280 2 L286 14 L280 26 L274 14Z" fill="#dffbff" stroke="#c8aa6e" stroke-width="2"/>
+ <rect x="276" y="104" width="8" height="18" rx="4" fill="#ffd98a"/>
+</g>
+<text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round" opacity=".85">SPIRE</text>
+<text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="url(#gG)" stroke="#4a3210" stroke-width="2.2" stroke-linejoin="round">SPIRE</text>
+<text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="none" stroke="#fff6d0" stroke-width=".7" opacity=".6" transform="translate(-.8 -.8)">SPIRE</text>
+</svg></div>
+    <p class="sub">Sign in to play online</p>
+    <div class="tabs2"><button id="tLogin" class="on" type="button">LOGIN</button><button id="tSign" type="button">SIGN UP</button></div>
     <form id="authForm">
-      <input id="aId" placeholder="아이디 (영문, 숫자, _ 3~16자)" autocomplete="username" maxlength="16">
-      <input id="aEmail" type="email" placeholder="이메일" autocomplete="email" style="display:none">
-      <input id="aPw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
-      <input id="aPw2" type="password" placeholder="비밀번호 확인" autocomplete="new-password" style="display:none">
-      <button id="aGo" type="submit">로그인</button>
+      <input id="aId" placeholder="ID (letters, numbers, _ · 3-16)" autocomplete="username" maxlength="16">
+      <input id="aEmail" type="email" placeholder="Email" autocomplete="email" style="display:none">
+      <input id="aPw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+      <input id="aPw2" type="password" placeholder="Confirm password" autocomplete="new-password" style="display:none">
+      <button id="aGo" type="submit">LOGIN</button>
     </form>
     <p id="aErr" class="err"></p>
-    <button id="aOffline" class="link" type="button">로그인 없이 혼자 연습하기</button>
+    <button id="aOffline" class="link" type="button">Play offline (practice)</button>
   </div>
 </div>
 
+<div id="codex" style="display:none"><div class="cx-win">
+  <div class="cx-top"><span>ABILITY CODEX</span><button class="cx-x" type="button">&times;</button></div>
+  <div class="cx-body"><div class="cx-cats"></div><div class="cx-grid"></div><div class="cx-det"></div></div>
+</div></div>
+
 <div id="start">
   <div class="card">
-    <h1>스파이어</h1>
-    <div id="acct" style="display:none">로그인: <b id="acctName"></b> <button id="logout" class="link" type="button">로그아웃</button></div>
-    <p class="sub">3층 탑을 밀어 올라가 상대의 심장을 부수세요. 3대3 라인전.</p>
+    <div class="logobox"><svg class="logo" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" aria-label="SPIRE">
+
+<ellipse cx="280" cy="92" rx="150" ry="90" fill="url(#gB)"/>
+<g filter="url(#fS)">
+ <!-- wings -->
+ 
+ <use href="#wgd"/><use href="#wgd" transform="translate(560 0) scale(-1 1)"/>
+ <!-- ring -->
+ <circle cx="280" cy="104" r="58" fill="none" stroke="url(#gG)" stroke-width="5"/>
+ <circle cx="280" cy="104" r="50" fill="#0a1022" stroke="#3a2a0c" stroke-width="2"/>
+ <!-- spire tower -->
+ <path d="M280 14 L292 70 L300 70 L296 150 L264 150 L260 70 L268 70Z" fill="url(#gS)" stroke="#1a2a46" stroke-width="2"/>
+ <path d="M280 14 L292 70 L280 150 Z" fill="#fff" opacity=".28"/>
+ <path d="M262 96 H298 M263 120 H297" stroke="#c8aa6e" stroke-width="3"/>
+ <path d="M254 150 H306 L314 160 H246Z" fill="url(#gG)" stroke="#3a2a0c" stroke-width="2"/>
+ <path d="M280 2 L286 14 L280 26 L274 14Z" fill="#dffbff" stroke="#c8aa6e" stroke-width="2"/>
+ <rect x="276" y="104" width="8" height="18" rx="4" fill="#ffd98a"/>
+</g>
+<text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round" opacity=".85">SPIRE</text>
+<text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="url(#gG)" stroke="#4a3210" stroke-width="2.2" stroke-linejoin="round">SPIRE</text>
+<text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="none" stroke="#fff6d0" stroke-width=".7" opacity=".6" transform="translate(-.8 -.8)">SPIRE</text>
+</svg></div>
+    <div id="acct" style="display:none">Signed in: <b id="acctName"></b> <button id="logout" class="link" type="button">Log out</button></div>
+    <p class="sub">Push up the three-floor tower and shatter the enemy core. 3v3 lane battle.</p>
+    <div id="team"></div>
     <div id="heroes"></div>
     <div id="online" style="display:none">
       <div class="row">
-        <button id="qm" class="needhero" disabled>빠른 매칭</button>
-        <button id="mk" class="needhero" disabled>친구 방 만들기</button>
+        <button id="qm" class="needhero" disabled>QUICK MATCH</button>
+        <button id="mk" class="needhero" disabled>CREATE ROOM</button>
       </div>
-      <div class="row"><input id="joinCode" placeholder="방 코드 5자리" maxlength="5"><button id="jn" class="needhero" disabled>코드로 입장</button></div>
+      <div class="row"><input id="joinCode" placeholder="Room code (5)" maxlength="5"><button id="jn" class="needhero" disabled>JOIN</button></div>
     </div>
+    <div id="modes"><button type="button" data-m="3v3" class="on">3 vs 3</button><button type="button" data-m="5v5">5 vs 5</button><button type="button" data-m="aram">RANDOM ALL-IN</button></div>
+    <div id="ctlrow"><span>D</span><select id="spD"></select><span>F</span><select id="spF"></select><label><input type="checkbox" id="ctlw"> Action controls (WASD)</label></div>
     <p id="lobbyMsg" class="err"></p>
-    <button id="go" class="needhero sec" disabled>혼자 연습하기 (봇전)</button>
+    <button id="codexBtn" class="sec" type="button" style="margin-right:10px">ABILITY CODEX</button><button id="go" class="needhero sec" disabled>PRACTICE vs BOTS</button>
     <p id="offlineNote" class="small" style="display:none">온라인 서버 설정이 아직 안 되어 있어 혼자 연습만 가능해요. (README.txt 의 "온라인 설정" 참고)</p>
-    <p class="small">시작하면 마우스가 화면에 고정됩니다. Esc를 누르면 풀립니다.</p>
+    <p class="small">The mouse locks to the screen on start. Press Esc to release.</p>
   </div>
 </div>
 
 <div id="room" style="display:none">
   <div class="card">
-    <h2>대기실 <span id="rCode"></span></h2>
+    <h2>LOBBY <span id="rCode"></span></h2>
     <p id="rInfo" class="sub"></p>
     <div id="rList"></div>
-    <div class="row"><input id="rLink" readonly><button id="rCopy" type="button">초대 링크 복사</button></div>
-    <div class="row"><button id="rTeam" type="button" class="sec">팀 바꾸기</button><button id="rStart" type="button">게임 시작</button><button id="rLeave" class="link" type="button">나가기</button></div>
+    <div class="row"><input id="rLink" readonly><button id="rCopy" type="button">COPY INVITE LINK</button></div>
+    <div class="row"><button id="rTeam" type="button" class="sec">SWITCH TEAM</button><button id="rStart" type="button">START GAME</button><button id="rLeave" class="link" type="button">나가기</button></div>
     <p id="rMsg" class="small"></p>
   </div>
 </div>
-<div id="paused" style="display:none"><div class="card"><h2>일시정지</h2><p>화면을 클릭하면 계속합니다.</p></div></div>
-<div id="end" style="display:none"><div class="card"><h1 id="endTitle"></h1><p id="endSub"></p><button onclick="location.reload()">다시 하기</button></div></div>
+<div id="paused" style="display:none"><div class="card"><h2>PAUSED</h2><p>Click the screen to resume.</p></div></div>
+<div id="end" style="display:none"><div class="card"><h1 id="endTitle"></h1><p id="endSub"></p><button onclick="location.reload()">PLAY AGAIN</button></div></div>
 
 <script src="js/three.min.js"></script>
 <script src="js/lib/firebase-app-compat.js"></script>
@@ -98,7 +157,20 @@
 <script src="js/data.js"></script>
 <script src="js/world.js"></script>
 <script src="js/lib/GLTFLoader.js"></script>
+<script src="js/lib/SkeletonUtils.js"></script>
+<script src="js/lib/Pass.js"></script>
+<script src="js/lib/CopyShader.js"></script>
+<script src="js/lib/LuminosityHighPassShader.js"></script>
+<script src="js/lib/EffectComposer.js"></script>
+<script src="js/lib/RenderPass.js"></script>
+<script src="js/lib/ShaderPass.js"></script>
+<script src="js/lib/MaskPass.js"></script>
+<script src="js/lib/UnrealBloomPass.js"></script>
+<script src="js/post.js"></script>
 <script src="js/models.js"></script>
+<script src="js/models_h.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/lib/RGBELoader.js"></script>
 <script src="js/units.js"></script>
 <script src="js/art.js"></script>
 <script src="js/hero.js"></script>
@@ -106,6 +178,13 @@
 <script src="js/net.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/lobby.js"></script>
+<script src="js/vfx.js"></script>
+<script src="js/jungle.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/codex.js"></script>
+<script src="js/skills2.js"></script>
 <script src="js/main.js"></script>
+<script src="js/pointclick.js"></script>
 </body>
 </html>
