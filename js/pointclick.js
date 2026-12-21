@@ -91,7 +91,7 @@
       if (d < 0.45) P.pcMove = null; else { wx = dx / d; wz = dz / d; P.yaw = Math.atan2(-wx, -wz); }
     } else if (P.nav) {
       const n = navWish(P, P.nav.x, P.nav.z, P.nav.f); wx = n.wx; wz = n.wz;
-      if (n.done) { P.nav = null; notice('Arrived'); } else if (wx || wz) P.yaw = Math.atan2(-wx, -wz);
+      if (n.done) { P.nav = null; notice('도착'); } else if (wx || wz) P.yaw = Math.atan2(-wx, -wz);
     }
     if (P.stun > G.time) { wx = wz = 0; }
     updateHeroCommon(P, dt);
@@ -142,10 +142,10 @@
   };
   // ---- 소환사 주문
   const SP = {
-    flash: { name: 'Flash', cd: 150, hue: 190, d: 'Blink toward the cursor' },
-    ignite: { name: 'Ignite', cd: 70, hue: 15, d: 'Burn the nearest enemy champion' },
-    heal: { name: 'Heal', cd: 90, hue: 120, d: 'Restore 22% health and gain speed' },
-    ghost: { name: 'Ghost', cd: 80, hue: 270, d: 'Move 30% faster for 6s' },
+    flash: { name: '점멸', cd: 150, hue: 190, d: '커서 방향으로 순간이동' },
+    ignite: { name: '점화', cd: 70, hue: 15, d: '가장 가까운 적 챔피언을 불태움' },
+    heal: { name: '회복', cd: 90, hue: 120, d: '체력 22% 회복 및 이동 속도 증가' },
+    ghost: { name: '유체화', cd: 80, hue: 270, d: '6초간 이동 속도 30% 증가' },
   };
   window.SPELLS = SP;
   window.SPELL_SEL = window.SPELL_SEL || { D: 'flash', F: 'ignite' };
@@ -162,7 +162,7 @@
       addFx('ring', P.x, P.y + 0.3, P.z, 2.4, 0xffffff, 0.35);
     } else if (id === 'ignite') {
       let best = null, bd = 1e9; for (const e of G.units) { if (e.dead || e.team === P.team || e.team === 2 || e.type !== 'hero') continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 9 && d < bd) { bd = d; best = e; } }
-      if (!best) { notice('No champion in range'); return; }
+      if (!best) { notice('범위 안에 챔피언이 없습니다'); return; }
       G.dots.push({ t: best, src: P, until: G.time + 5, next: G.time + 0.5, dmg: (70 + 20 * P.level) / 10 });
       addFx('sphere', best.x, best.y + 1, best.z, 1.2, 0xff6a2a, 0.4);
     } else if (id === 'heal') {

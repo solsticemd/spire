@@ -214,17 +214,17 @@ artLoadModels();
 
 function heroMesh(def, team) {
   const g = new THREE.Group();
-  const gm = glbModel(def.glb || (def.name === 'BARK' ? 'bark' : 'lin'), team);
+  const gm = glbModel(def.glb || (def.name === '바르크' ? 'bark' : 'lin'), team);
   if (gm) {
     g.add(gm);
     const n = glbNodes(gm);
-    const rg = rigData(gm, def.name === 'BARK' ? 0.22 : 0.08);
-    g.userData = { legL: n.legL, legR: n.legR, torso: n.torso, head: n.head, gun: n.gun, body: gm, torsoY0: n.torso.position.y, n: rg.n, rest: rg.rest, amp: rg.amp, kind: def.name === 'BARK' ? 'bark' : 'lin' };
+    const rg = rigData(gm, def.name === '바르크' ? 0.22 : 0.08);
+    g.userData = { legL: n.legL, legR: n.legR, torso: n.torso, head: n.head, gun: n.gun, body: gm, torsoY0: n.torso.position.y, n: rg.n, rest: rg.rest, amp: rg.amp, kind: def.name === '바르크' ? 'bark' : 'lin' };
     teamRing(g, team, def.stats.radius * 1.7);
     return g;
   }
   const body = new THREE.Group(); g.add(body);
-  (def.name === 'BARK' ? buildBark : buildLin)(body, team);
+  (def.name === '바르크' ? buildBark : buildLin)(body, team);
   g.userData = body.userData;
   g.userData.body = body;
   teamRing(g, team, def.stats.radius * 1.7);
@@ -667,7 +667,7 @@ heroMesh = function (def, team) {
   const g = _heroMesh0(def, team);
   artOutline(g, 1.06); artShadows(g);
   const ud = g.userData, tc = CONFIG.TEAM_COLORS[team];
-  const bk = def.name === 'BARK';
+  const bk = def.name === '바르크';
   if (ud.torsoY0 !== undefined) {
     glowSprite(ud.torso, tc, 1.6, 0, 0.5, -0.4, 0.2);
   } else {

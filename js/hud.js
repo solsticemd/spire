@@ -63,7 +63,7 @@ function buildHud() {
     let z = (my / H.mini.height) * 28 - 14;
     z = Math.max(-hz + 1, Math.min(hz - 1, z));
     G.player.nav = { x, z, f };
-    notice('Moving to: ' + CONFIG.FLOOR_NAMES[f]);
+    notice('이동: ' + CONFIG.FLOOR_NAMES[f]);
   });
   H.mini.addEventListener('mousedown', (e) => e.stopPropagation());
   window.addEventListener('resize', resizeOver);
@@ -132,15 +132,15 @@ function updateHud() {
   $('sBlue').textContent = G.kills[0];
   $('sRed').textContent = G.kills[1];
   $('sTime').textContent = fmtTime(G.time);
-  $('sTowers').textContent = 'Towers left  Blue ' + G.towersLeft[0] + ' · Red ' + G.towersLeft[1];
+  $('sTowers').textContent = '남은 타워  블루 ' + G.towersLeft[0] + ' · 레드 ' + G.towersLeft[1];
   if (!H.ptSet) { H.ptSet = 1; $('panel').style.setProperty('--pt', 'url(' + heroPt(P.heroId) + ')'); }
-  $('pname').textContent = def.name + ' (' + def.role + ') · Lv ' + P.level;
+  $('pname').textContent = def.name + ' (' + roleKo(def.role) + ') · Lv ' + P.level;
   $('hpf').style.width = Math.max(0, (P.hp / P.maxhp) * 100) + '%';
   $('hpt').textContent = Math.ceil(P.hp) + ' / ' + Math.ceil(P.maxhp);
   $('xpf').style.width = (P.level >= CONFIG.MAX_LEVEL ? 100 : (P.xp / xpNeed(P.level)) * 100) + '%';
   if (def.resource.type === 'ammo') {
     const rl = P.reloadEnd > G.time;
-    $('ammo').textContent = rl ? 'Reloading…' : 'Ammo ' + '●'.repeat(P.ammo) + '○'.repeat(def.resource.max - P.ammo);
+    $('ammo').textContent = rl ? '재장전 중…' : '탄약 ' + '●'.repeat(P.ammo) + '○'.repeat(def.resource.max - P.ammo);
   } else $('ammo').textContent = '';
   for (const k of SKILL_KEYS) {
     const sk = def.skills[k], el = $('sk' + k);
@@ -167,9 +167,9 @@ function updateHud() {
     fl.appendChild(d);
   }
   const dm = $('deadmsg');
-  if (P.dead) { dm.style.display = 'block'; dm.textContent = 'Respawn in ' + Math.max(0, Math.ceil(P.respawnAt - G.time)) + 's'; } else dm.style.display = 'none';
+  if (P.dead) { dm.style.display = 'block'; dm.textContent = '부활까지 ' + Math.max(0, Math.ceil(P.respawnAt - G.time)) + '초'; } else dm.style.display = 'none';
   $('hurt').classList.toggle('on', !P.dead && G.time - P.lastHit < 0.12 && P.lastHit > 0 && P.hp < P.maxhp);
-  document.querySelectorAll('#tabs button')[3].textContent = 'Current (' + CONFIG.FLOOR_NAMES[P.floor] + ')';
+  document.querySelectorAll('#tabs button')[3].textContent = '현재 (' + CONFIG.FLOOR_NAMES[P.floor] + ')';
 }
 
 function drawMinimap() {

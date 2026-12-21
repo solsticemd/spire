@@ -22,9 +22,9 @@
 
 <div id="hud" style="display:none">
   <div id="scorebar">
-    <span class="tb">BLUE <b id="sBlue">0</b></span>
+    <span class="tb">블루 <b id="sBlue">0</b></span>
     <span id="sTime">0:00</span>
-    <span class="tr"><b id="sRed">0</b> RED</span>
+    <span class="tr"><b id="sRed">0</b> 레드</span>
     <div id="sTowers"></div>
   </div>
   <div id="feed"></div>
@@ -42,11 +42,11 @@
   <div id="skills"></div>
 
   <div id="mapbox">
-    <div id="tabs"><button data-f="2">Summit</button><button data-f="1">Mid</button><button data-f="0">Base</button><button data-f="-1" class="on">내 층</button></div>
+    <div id="tabs"><button data-f="2">정상</button><button data-f="1">중층</button><button data-f="0">기지</button><button data-f="-1" class="on">내 층</button></div>
     <canvas id="mini" width="320" height="120"></canvas>
-    <div id="mapHint">Minimap right-click: auto-move · C: change floor</div>
+    <div id="mapHint">미니맵 우클릭: 자동 이동 · C: 층 변경</div>
   </div>
-  <div id="help">WASD move · Space jump · LMB attack (aim indicator) · RMB aim (Lin) · Q E Shift F skills · R reload · B recall · V shop · P pause · Arrow keys rotate camera</div>
+  <div id="help">우클릭 이동·공격 · Q W E R 스킬 · D F 소환사 주문 · S 정지 · Space 점프 · B 귀환 · V 상점 · Tab 점수판 · 휠 확대/축소</div>
 </div>
 
 <div id="auth" style="display:none">
@@ -73,22 +73,22 @@
 <text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="url(#gG)" stroke="#4a3210" stroke-width="2.2" stroke-linejoin="round">SPIRE</text>
 <text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="none" stroke="#fff6d0" stroke-width=".7" opacity=".6" transform="translate(-.8 -.8)">SPIRE</text>
 </svg></div>
-    <p class="sub">Sign in to play online</p>
-    <div class="tabs2"><button id="tLogin" class="on" type="button">LOGIN</button><button id="tSign" type="button">SIGN UP</button></div>
+    <p class="sub">온라인으로 플레이하려면 로그인하세요</p>
+    <div class="tabs2"><button id="tLogin" class="on" type="button">로그인</button><button id="tSign" type="button">회원가입</button></div>
     <form id="authForm">
-      <input id="aId" placeholder="ID (letters, numbers, _ · 3-16)" autocomplete="username" maxlength="16">
-      <input id="aEmail" type="email" placeholder="Email" autocomplete="email" style="display:none">
-      <input id="aPw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
-      <input id="aPw2" type="password" placeholder="Confirm password" autocomplete="new-password" style="display:none">
-      <button id="aGo" type="submit">LOGIN</button>
+      <input id="aId" placeholder="아이디 (영문, 숫자, _ · 3~16자)" autocomplete="username" maxlength="16">
+      <input id="aEmail" type="email" placeholder="이메일" autocomplete="email" style="display:none">
+      <input id="aPw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
+      <input id="aPw2" type="password" placeholder="비밀번호 확인" autocomplete="new-password" style="display:none">
+      <button id="aGo" type="submit">로그인</button>
     </form>
     <p id="aErr" class="err"></p>
-    <button id="aOffline" class="link" type="button">Play offline (practice)</button>
+    <button id="aOffline" class="link" type="button">오프라인으로 연습하기</button>
   </div>
 </div>
 
 <div id="codex" style="display:none"><div class="cx-win">
-  <div class="cx-top"><span>ABILITY CODEX</span><button class="cx-x" type="button">&times;</button></div>
+  <div class="cx-top"><span>능력 도감</span><button class="cx-x" type="button">&times;</button></div>
   <div class="cx-body"><div class="cx-cats"></div><div class="cx-grid"></div><div class="cx-det"></div></div>
 </div></div>
 
@@ -116,38 +116,38 @@
 <text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="url(#gG)" stroke="#4a3210" stroke-width="2.2" stroke-linejoin="round">SPIRE</text>
 <text x="280" y="228" text-anchor="middle" font-family="SpireDeco,serif" font-size="92" letter-spacing="10" fill="none" stroke="#fff6d0" stroke-width=".7" opacity=".6" transform="translate(-.8 -.8)">SPIRE</text>
 </svg></div>
-    <div id="acct" style="display:none">Signed in: <b id="acctName"></b> <button id="logout" class="link" type="button">Log out</button></div>
-    <p class="sub">Push up the three-floor tower and shatter the enemy core. 3v3 lane battle.</p>
+    <div id="acct" style="display:none">로그인: <b id="acctName"></b> <button id="logout" class="link" type="button">로그아웃</button></div>
+    <p class="sub">3층 탑을 밀어 올라가 적의 핵을 파괴하세요.</p>
     <div id="team"></div>
     <div id="heroes"></div>
     <div id="online" style="display:none">
       <div class="row">
-        <button id="qm" class="needhero" disabled>QUICK MATCH</button>
-        <button id="mk" class="needhero" disabled>CREATE ROOM</button>
+        <button id="qm" class="needhero" disabled>빠른 대전</button>
+        <button id="mk" class="needhero" disabled>방 만들기</button>
       </div>
-      <div class="row"><input id="joinCode" placeholder="Room code (5)" maxlength="5"><button id="jn" class="needhero" disabled>JOIN</button></div>
+      <div class="row"><input id="joinCode" placeholder="방 코드 (5자리)" maxlength="5"><button id="jn" class="needhero" disabled>참가</button></div>
     </div>
-    <div id="modes"><button type="button" data-m="3v3" class="on">3 vs 3</button><button type="button" data-m="5v5">5 vs 5</button><button type="button" data-m="aram">RANDOM ALL-IN</button></div>
-    <div id="ctlrow"><span>D</span><select id="spD"></select><span>F</span><select id="spF"></select><label><input type="checkbox" id="ctlw"> Action controls (WASD)</label></div>
+    <div id="modes"><button type="button" data-m="3v3" class="on">3 대 3</button><button type="button" data-m="5v5">5 대 5</button><button type="button" data-m="aram">무작위 총력전</button></div>
+    <div id="ctlrow"><span>D</span><select id="spD"></select><span>F</span><select id="spF"></select><label><input type="checkbox" id="ctlw"> 액션 조작 (WASD)</label></div>
     <p id="lobbyMsg" class="err"></p>
-    <button id="codexBtn" class="sec" type="button" style="margin-right:10px">ABILITY CODEX</button><button id="go" class="needhero sec" disabled>PRACTICE vs BOTS</button>
+    <button id="codexBtn" class="sec" type="button" style="margin-right:10px">능력 도감</button><button id="go" class="needhero sec" disabled>게임 시작</button>
     <p id="offlineNote" class="small" style="display:none">온라인 서버 설정이 아직 안 되어 있어 혼자 연습만 가능해요. (README.txt 의 "온라인 설정" 참고)</p>
-    <p class="small">The mouse locks to the screen on start. Press Esc to release.</p>
+    <p class="small">시작하면 마우스가 화면에 고정됩니다. Esc로 해제하세요.</p>
   </div>
 </div>
 
 <div id="room" style="display:none">
   <div class="card">
-    <h2>LOBBY <span id="rCode"></span></h2>
+    <h2>대기실 <span id="rCode"></span></h2>
     <p id="rInfo" class="sub"></p>
     <div id="rList"></div>
-    <div class="row"><input id="rLink" readonly><button id="rCopy" type="button">COPY INVITE LINK</button></div>
-    <div class="row"><button id="rTeam" type="button" class="sec">SWITCH TEAM</button><button id="rStart" type="button">START GAME</button><button id="rLeave" class="link" type="button">나가기</button></div>
+    <div class="row"><input id="rLink" readonly><button id="rCopy" type="button">초대 링크 복사</button></div>
+    <div class="row"><button id="rTeam" type="button" class="sec">팀 바꾸기</button><button id="rStart" type="button">게임 시작</button><button id="rLeave" class="link" type="button">나가기</button></div>
     <p id="rMsg" class="small"></p>
   </div>
 </div>
-<div id="paused" style="display:none"><div class="card"><h2>PAUSED</h2><p>Click the screen to resume.</p></div></div>
-<div id="end" style="display:none"><div class="card"><h1 id="endTitle"></h1><p id="endSub"></p><button onclick="location.reload()">PLAY AGAIN</button></div></div>
+<div id="paused" style="display:none"><div class="card"><h2>일시정지</h2><p>화면을 클릭하면 다시 시작합니다.</p></div></div>
+<div id="end" style="display:none"><div class="card"><h1 id="endTitle"></h1><p id="endSub"></p><button onclick="location.reload()">다시 하기</button></div></div>
 
 <script src="js/three.min.js"></script>
 <script src="js/lib/firebase-app-compat.js"></script>
@@ -184,7 +184,9 @@
 <script src="js/economy.js"></script>
 <script src="js/codex.js"></script>
 <script src="js/skills2.js"></script>
+<script src="js/ko.js"></script>
 <script src="js/main.js"></script>
 <script src="js/pointclick.js"></script>
+<script src="js/lolui.js"></script>
 </body>
 </html>

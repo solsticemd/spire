@@ -138,12 +138,12 @@ function addStructure(kind, team, floor, x, name) {
 
 function buildStructures() {
   for (const team of [0, 1]) {
-    const cores = addStructure('core', team, 1, 93, 'Core');
+    const cores = addStructure('core', team, 1, 93, '핵');
     const inhibs = [];
     for (let f = 0; f < 3; f++) {
-      const t1 = addStructure('tower', team, f, 34, CONFIG.FLOOR_NAMES[f] + ' Outer Tower');
-      const t2 = addStructure('tower', team, f, 58, CONFIG.FLOOR_NAMES[f] + ' Inner Tower');
-      const ih = addStructure('inhib', team, f, 76, CONFIG.FLOOR_NAMES[f] + ' Inhibitor');
+      const t1 = addStructure('tower', team, f, 34, CONFIG.FLOOR_NAMES[f] + ' 외곽 타워');
+      const t2 = addStructure('tower', team, f, 58, CONFIG.FLOOR_NAMES[f] + ' 내부 타워');
+      const ih = addStructure('inhib', team, f, 76, CONFIG.FLOOR_NAMES[f] + ' 억제기');
       t2.prereq = t1; ih.prereq = t2;
       inhibs.push(ih);
     }
@@ -275,7 +275,7 @@ function addXP(h, amt) {
       if (ks.length) h.rank[ks[0]]++;
     }
     h.hp = Math.min(h.maxhp, h.hp + h.maxhp * 0.12);
-    if (h.isPlayer) pushFeed('Level ' + h.level + '!', '#ffd23f');
+    if (h.isPlayer) pushFeed('레벨 ' + h.level + '!', '#ffd23f');
   }
 }
 
@@ -294,7 +294,7 @@ function killUnit(u, killer) {
       pushFeed(killer.name + ' → ' + u.name, killer.team === 0 ? '#7db4ff' : '#ff8a8a');
     } else {
       G.kills[1 - u.team]++;
-      pushFeed(u.name + ' slain', '#cccccc');
+      pushFeed(u.name + ' 처치됨', '#cccccc');
     }
   } else if (u.type === 'minion') {
     G.scene.remove(u.mesh);
@@ -304,7 +304,7 @@ function killUnit(u, killer) {
         giveXP(killer.team, u.x, u.floor, u.mtype === 'colossus' ? 600 : big ? 400 : u.mtype === 'golem' ? 160 : 70, big ? null : (killer.type === 'hero' ? killer : null));
         if (big) {
           for (const h of G.units) if (h.type === 'hero' && !h.dead && h.team === killer.team) h.hp = Math.min(h.maxhp, h.hp + h.maxhp * 0.3);
-          pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' slew the Elder Drake', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
+          pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' 장로 드레이크 처치', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
         }
       }
       addFx('ring', u.x, u.y + 0.5, u.z, u.radius * 3, 0xd9a441, 0.5);
@@ -318,7 +318,7 @@ function killUnit(u, killer) {
     addFx('ring', u.x, u.y + 1, u.z, u.radius * 4, 0xffa500, 0.8);
     addFx('ring', u.x, u.y + 3, u.z, u.radius * 3, 0xffffff, 0.6);
     if (u.kind === 'tower') G.towersLeft[u.team]--;
-    pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' destroyed', u.team === 0 ? '#ff8a8a' : '#7db4ff');
+    pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' 파괴', u.team === 0 ? '#ff8a8a' : '#7db4ff');
     if (killer) giveXP(killer.team, u.x, u.floor, 80);
     if (u.kind === 'core') endGame(1 - u.team);
   }
@@ -333,9 +333,9 @@ function endGame(winner) {
   const el = document.getElementById('end');
   el.style.display = 'flex';
   const win = G.player && G.player.team === winner;
-  document.getElementById('endTitle').textContent = win ? 'VICTORY' : 'DEFEAT';
-  document.getElementById('endSub').textContent = (win ? 'You destroyed the enemy core. ' : 'Your core was destroyed. ') +
-    'Kills ' + G.player.kills + ' · Deaths ' + G.player.deaths + ' · ' + fmtTime(G.time);
+  document.getElementById('endTitle').textContent = win ? '승리' : '패배';
+  document.getElementById('endSub').textContent = (win ? '적의 핵을 파괴했습니다. ' : '우리 핵이 파괴되었습니다. ') +
+    '킬 ' + G.player.kills + ' · 데스 ' + G.player.deaths + ' · ' + fmtTime(G.time);
 }
 
 function fmtTime(t) {
@@ -502,11 +502,11 @@ function campList() {
   for (const f of [0, 1]) {
     const hz = FLOOR_HALF_Z[f] - (f === 0 ? 6 : 5);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      L.push({ kind: sz < 0 ? 'golem' : 'wolf', n: sz < 0 ? 1 : 3, x: sx * 34, z: sz * hz, floor: f, respawn: 60, name: sz < 0 ? 'Stone Golem' : 'Wolf Pack' });
+      L.push({ kind: sz < 0 ? 'golem' : 'wolf', n: sz < 0 ? 1 : 3, x: sx * 34, z: sz * hz, floor: f, respawn: 60, name: sz < 0 ? '돌 골렘' : '늑대 무리' });
     }
   }
-  L.push({ kind: 'colossus', n: 1, x: 0, z: -9.5, floor: 2, respawn: 240, name: 'Ancient Colossus', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
-  L.push({ kind: 'dragon', n: 1, x: 0, z: -(FLOOR_HALF_Z[0] - 8), floor: 0, respawn: 150, name: 'Elder Drake', boss: 1 });
+  L.push({ kind: 'colossus', n: 1, x: 0, z: -9.5, floor: 2, respawn: 240, name: '고대 거신', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
+  L.push({ kind: 'dragon', n: 1, x: 0, z: -(FLOOR_HALF_Z[0] - 8), floor: 0, respawn: 150, name: '장로 드레이크', boss: 1 });
   return L;
 }
 function spawnMonster(kind, x, z, floor, camp) {
@@ -534,7 +534,7 @@ function updateCamps(dt) {
         c.alive.push(spawnMonster(c.kind, c.x + (c.n > 1 ? Math.cos(a) * 2.2 : 0), c.z + (c.n > 1 ? Math.sin(a) * 2.2 : 0), c.floor, c));
       }
       c.spawned = true; c.cleared = null;
-      if (c.boss) pushFeed(c.name + ' has spawned', c.boss === 2 ? '#d08aff' : '#ffcf5a');
+      if (c.boss) pushFeed(c.name + ' 등장', c.boss === 2 ? '#d08aff' : '#ffcf5a');
     }
   }
 }

@@ -125,5 +125,5 @@
   };
   for (const id in OV) { const h = HEROES[id]; if (!h) continue; for (const k in OV[id]) h.skills[k] = Object.assign({}, OV[id][k], { name: h.skills[k].name }); }
   // 도감 설명
-  if (window.CODEX_DESC) Object.assign(window.CODEX_DESC, { nova: 'Release a shockwave around you that damages and slows nearby enemies.', blink: 'Teleport a short distance forward and hit enemies where you arrive.', heal: 'Restore health and gain a burst of speed.', bolt: 'Fire a heavy shot that damages and slows the first enemy hit.', shield: 'Take 55% less damage for a few seconds.', pull: 'Yank the nearest enemy to you and stun them briefly.' });
+  if (window.CODEX_DESC) Object.assign(window.CODEX_DESC, { nova: '주변에 충격파를 일으켜 근처 적에게 피해를 주고 둔화시킵니다.', blink: '앞으로 짧게 순간이동하고 도착 지점의 적에게 피해를 줍니다.', heal: '체력을 회복하고 잠시 이동 속도가 크게 빨라집니다.', bolt: '묵직한 탄을 쏘아 처음 맞은 적에게 피해를 주고 둔화시킵니다.', shield: '몇 초 동안 받는 피해가 55% 줄어듭니다.', pull: '가장 가까운 적을 끌어당겨 잠시 기절시킵니다.' });
 })();

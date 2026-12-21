@@ -85,7 +85,7 @@ function setupAuthForm() {
     $('tLogin').classList.toggle('on', m === 'login'); $('tSign').classList.toggle('on', m === 'sign');
     $('aEmail').style.display = m === 'sign' ? 'block' : 'none';
     $('aPw2').style.display = m === 'sign' ? 'block' : 'none';
-    $('aGo').textContent = m === 'sign' ? 'SIGN UP' : 'LOGIN';
+    $('aGo').textContent = m === 'sign' ? '회원가입' : '로그인';
     $('aPw').autocomplete = m === 'sign' ? 'new-password' : 'current-password';
     $('aErr').textContent = '';
   };
@@ -226,7 +226,7 @@ function renderRoom() {
     const col = document.createElement('div');
     col.className = 'tcol t' + t;
     const h = document.createElement('b');
-    h.textContent = CONFIG.TEAM_NAMES[t] + ' Team';
+    h.textContent = CONFIG.TEAM_NAMES[t] + ' 팀';
     col.appendChild(h);
     for (let i = 0; i < MAXTEAM; i++) {
       const id = teams[t][i], row = document.createElement('div');

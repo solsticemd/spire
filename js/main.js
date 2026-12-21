@@ -42,7 +42,7 @@ function startGame(heroId) {
   showGame();
   queueWave();
   G.nextWave = CONFIG.FIRST_WAVE + CONFIG.WAVE_INTERVAL;
-  notice('Destroy the enemy core! Minions arrive soon.');
+  notice('적의 핵을 파괴하세요! 곧 미니언이 출발합니다.');
 }
 
 // 온라인(방장): roster = [{uid,name,hero,team}], 빈 자리는 봇. 참가자 연결은 NET.peers[uid]에 이미 있어야 한다.
@@ -70,7 +70,7 @@ function startHost(roster, myUid) {
     const p = NET.peers[id];
     if (p.unit) p.send('rel', { t: 'start', you: p.unit.id, heroes });
   }
-  notice('Match start! Destroy the enemy core.');
+  notice('경기 시작! 적의 핵을 파괴하세요.');
 }
 
 // 온라인(참가자): 방장이 보낸 시작 정보로 화면을 만든다.
@@ -87,7 +87,7 @@ function startGuest(m) {
   G.player = G.byId[m.you];
   G.player.isPlayer = true;
   showGame();
-  notice('Match start! Destroy the enemy core.');
+  notice('경기 시작! 적의 핵을 파괴하세요.');
 }
 
 function setupRenderer() {
@@ -194,7 +194,7 @@ function moveWish(P, dt) {
   } else if (P.nav) {
     const n = navWish(P, P.nav.x, P.nav.z, P.nav.f);
     wx = n.wx; wz = n.wz;
-    if (n.done) { P.nav = null; notice('Arrived'); }
+    if (n.done) { P.nav = null; notice('도착'); }
   }
   return { wx, wz };
 }
@@ -390,9 +390,9 @@ function setupStart() {
       let url = ''; try { url = skillIcon(sk[k].id, hues[k]); } catch (e) { /* ignore */ }
       icons += '<div class="si"><i style="background-image:url(' + url + ')"></i><em>' + k + '</em><span>' + sk[k].name + '</span></div>';
     }
-    det.innerHTML = '<div class="hc sel"><div class="pt" style="background-image:url(' + heroArt(id) + ');filter:hue-rotate(' + heroHue(id) + 'deg)"><span class="rl">' + h.role + '</span></div>' +
+    det.innerHTML = '<div class="hc sel"><div class="pt" style="background-image:url(' + heroArt(id) + ');filter:hue-rotate(' + heroHue(id) + 'deg)"><span class="rl">' + roleKo(h.role) + '</span></div>' +
       '<div class="bd"><b>' + h.name + '</b><div class="ttl">' + h.title + '</div><p>' + h.desc + '</p>' +
-      '<div class="pv"><u>PASSIVE</u> ' + h.passive.name + ' - ' + h.passive.desc + '</div><div class="sis">' + icons + '</div></div></div>';
+      '<div class="pv"><u>고유 능력</u> ' + h.passive.name + ' - ' + h.passive.desc + '</div><div class="sis">' + icons + '</div></div></div>';
   };
   const pick = (id) => {
     chosen = id; if (window.glbPrioritize) glbPrioritize(id);
@@ -402,7 +402,7 @@ function setupStart() {
     if (window.onHeroChosen) window.onHeroChosen(id);
   };
   const ids = Object.keys(HEROES);
-  const team = $('team'), TN = ['Ally A', 'Ally B', 'You', 'Ally C', 'Ally D'];
+  const team = $('team'), TN = ['아군 A', '아군 B', '나', '아군 C', '아군 D'];
   const slots = TN.map((n, i) => ({ n, id: i === 2 ? null : ids[Math.floor(Math.random() * ids.length)] }));
   const wing = (s) => '<svg class="wg" viewBox="0 0 300 200"><use href="#wgd" transform="' + (s < 0 ? 'translate(300 0) scale(-1 1)' : '') + '"/></svg>';
   const drawTeam = () => {
@@ -410,7 +410,7 @@ function setupStart() {
       const h = s.id ? HEROES[s.id] : null;
       const sk = h ? ['Q', 'E', 'Shift'].map((k) => '<i style="background-image:url(' + (function () { try { return skillIcon(h.skills[k].id, hues[k]); } catch (e) { return ''; } })() + ')"></i>').join('') : '<i></i><i></i><i></i>';
       return '<div class="tp' + (i === 2 ? ' me' : '') + '"><div class="em">' + wing(-1) + wing(1) + '<div class="rg"><div class="pp" style="' + (h ? 'background-image:url(' + heroPt(s.id) + ')' : '') + '">' + (h ? '' : '?') + '</div></div></div>' +
-        '<b>' + s.n + '</b><span>' + (h ? h.name : 'Pick a champion') + '</span><em>' + (h ? h.title : '') + '</em><div class="sp">' + sk + '</div></div>';
+        '<b>' + s.n + '</b><span>' + (h ? h.name : '챔피언 선택') + '</span><em>' + (h ? h.title : '') + '</em><div class="sp">' + sk + '</div></div>';
     }).join('');
   };
   drawTeam();
@@ -425,7 +425,7 @@ function setupStart() {
   }
   const rnd = document.createElement('div');
   rnd.className = 'ht rnd';
-  rnd.innerHTML = '<div class="sq"><span>?</span></div><b>RANDOM</b>';
+  rnd.innerHTML = '<div class="sq"><span>?</span></div><b>무작위</b>';
   rnd.addEventListener('click', () => pick(ids[Math.floor(Math.random() * ids.length)]));
   wrap.appendChild(rnd);
   document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {

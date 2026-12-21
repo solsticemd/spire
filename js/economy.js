@@ -1,16 +1,16 @@
 // 골드, 아이템 상점(V), 귀환(B). 연습/방장 모드에서 동작한다. 이름과 아이콘은 자체 제작.
 (function () {
   const ITEMS = [
-    { id: 'gauntlet', name: 'Ironbound Gauntlet', cost: 350, ad: 18, hue: 20, d: '+18 Attack' },
-    { id: 'treads', name: 'Gale Treads', cost: 300, spd: 0.7, hue: 150, d: '+0.7 Move Speed' },
-    { id: 'heart', name: 'Heartwood Core', cost: 400, hp: 260, hue: 110, d: '+260 Health' },
-    { id: 'plate', name: 'Bulwark Plate', cost: 350, armor: 20, hue: 210, d: '+20 Armor' },
-    { id: 'cord', name: 'Swiftstring Cord', cost: 400, asp: 0.16, hue: 50, d: '+16% Attack Speed' },
-    { id: 'anvil', name: "Titan's Anvil", cost: 900, ad: 36, hp: 160, hue: 0, d: '+36 Attack, +160 Health' },
-    { id: 'aegis', name: 'Aegis Bark', cost: 950, armor: 36, hp: 320, hue: 190, d: '+36 Armor, +320 Health' },
-    { id: 'lens', name: 'Stormcaller Lens', cost: 850, asp: 0.28, ad: 14, hue: 270, d: '+28% Attack Speed, +14 Attack' },
-    { id: 'idol', name: 'Lifeblood Idol', cost: 800, hp: 520, hue: 330, d: '+520 Health' },
-    { id: 'spurs', name: 'Skyward Spurs', cost: 750, spd: 1.0, ad: 12, hue: 170, d: '+1.0 Move Speed, +12 Attack' },
+    { id: 'gauntlet', name: '강철 장갑', cost: 350, ad: 18, hue: 20, d: '공격력 +18' },
+    { id: 'treads', name: '질풍의 신발', cost: 300, spd: 0.7, hue: 150, d: '이동 속도 +0.7' },
+    { id: 'heart', name: '심목 핵', cost: 400, hp: 260, hue: 110, d: '체력 +260' },
+    { id: 'plate', name: '보루 판금', cost: 350, armor: 20, hue: 210, d: '방어력 +20' },
+    { id: 'cord', name: '속사 시위', cost: 400, asp: 0.16, hue: 50, d: '공격 속도 +16%' },
+    { id: 'anvil', name: '거인의 모루', cost: 900, ad: 36, hp: 160, hue: 0, d: '공격력 +36, 체력 +160' },
+    { id: 'aegis', name: '수호 나무껍질', cost: 950, armor: 36, hp: 320, hue: 190, d: '방어력 +36, 체력 +320' },
+    { id: 'lens', name: '폭풍소환 렌즈', cost: 850, asp: 0.28, ad: 14, hue: 270, d: '공격 속도 +28%, 공격력 +14' },
+    { id: 'idol', name: '생명의 우상', cost: 800, hp: 520, hue: 330, d: '체력 +520' },
+    { id: 'spurs', name: '하늘 박차', cost: 750, spd: 1.0, ad: 12, hue: 170, d: '이동 속도 +1.0, 공격력 +12' },
   ];
   const BY = {}; ITEMS.forEach((i) => { BY[i.id] = i; });
   window.ITEMS = ITEMS;
@@ -58,10 +58,10 @@
     if (u.mtype === 'colossus' && killer.team !== 2) {
       G.bless = G.bless || [0, 0]; G.bless[killer.team] = G.time + 90;
       for (const h of G.units) if (h.type === 'hero' && h.team === killer.team) { give(h, 300); if (!h.dead) h.hp = h.maxhp; heroStats(h); }
-      pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' slew the Ancient Colossus', '#d08aff');
-      if (killer.team === G.player.team) notice('Colossus slain! +30 Attack for 90 seconds');
+      pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' 고대 거신 처치', '#d08aff');
+      if (killer.team === G.player.team) notice('고대 거신 처치! 90초간 공격력 +30');
     }
-    if (u.mtype === 'dragon' && killer.team !== 2) { G.drake = G.drake || [0, 0]; G.drake[killer.team]++; for (const h of G.units) if (h.type === 'hero' && h.team === killer.team) { give(h, 220); heroStats(h); } if (killer.team === G.player.team) notice('Drake slain! Team gains +8 Attack, +60 Health (stacks)'); }
+    if (u.mtype === 'dragon' && killer.team !== 2) { G.drake = G.drake || [0, 0]; G.drake[killer.team]++; for (const h of G.units) if (h.type === 'hero' && h.team === killer.team) { give(h, 220); heroStats(h); } if (killer.team === G.player.team) notice('드레이크 처치! 팀 공격력 +8, 체력 +60 (중첩)'); }
     if (u.type === 'structure' && killer.team !== undefined) for (const h of G.units) if (h.type === 'hero' && h.team === killer.team && h !== killer) give(h, 60);
   };
 
@@ -82,7 +82,7 @@
       const r = h.recall;
       if (r) {
         const moved = Math.hypot(h.x - r.x, h.z - r.z) > 0.6;
-        if (h.dead || moved || h.lastHit > r.t0 || h.stun > G.time) { h.recall = null; if (h.isPlayer) notice('Recall canceled'); }
+        if (h.dead || moved || h.lastHit > r.t0 || h.stun > G.time) { h.recall = null; if (h.isPlayer) notice('귀환 취소'); }
         else if (G.time - r.t0 >= 5) {
           h.recall = null; addFx('ring', h.x, h.y + 0.2, h.z, 3, 0x7dd0ff, 0.5);
           placeAtBase(h, h.floor); h.hp = h.maxhp; h.nav = null;
@@ -114,24 +114,24 @@
   document.head.appendChild(css);
   const hudEl = document.getElementById('hud');
   const gb = document.createElement('div'); gb.id = 'goldbox'; hudEl.appendChild(gb);
-  const rb = document.createElement('div'); rb.id = 'recallbar'; rb.innerHTML = '<i></i><span>Recalling…</span>'; hudEl.appendChild(rb);
+  const rb = document.createElement('div'); rb.id = 'recallbar'; rb.innerHTML = '<i></i><span>귀환 중…</span>'; hudEl.appendChild(rb);
   const shop = document.createElement('div'); shop.id = 'shop'; document.body.appendChild(shop);
   const col = (h) => 'hsl(' + h + ',55%,32%)';
-  function drawOwned(u) { return (u.items || []).map((id, i) => '<div class="it" data-s="' + i + '" style="background:' + col(BY[id].hue) + '" title="' + BY[id].name + ' (click to sell)">' + BY[id].name[0] + '</div>').join('') || '<small>No items yet</small>'; }
+  function drawOwned(u) { return (u.items || []).map((id, i) => '<div class="it" data-s="' + i + '" style="background:' + col(BY[id].hue) + '" title="' + BY[id].name + ' (클릭하여 판매)">' + BY[id].name[0] + '</div>').join('') || '<small>아이템 없음</small>'; }
   function render() {
     const P = G.player;
-    shop.innerHTML = '<div class="win"><h2><span>SHOP</span><span>Gold ' + Math.floor(P.gold || 0) + '</span></h2><div class="grid">' +
-      ITEMS.map((x) => '<div class="card' + ((P.gold || 0) < x.cost ? ' no' : '') + '" data-i="' + x.id + '"><div class="ic" style="background:' + col(x.hue) + '">' + x.name[0] + '</div><b>' + x.name + '</b><small>' + x.d + '</small><div style="color:#ffd869;margin-top:4px">' + x.cost + 'g</div></div>').join('') +
-      '</div><div class="own"><b>Items (' + (P.items || []).length + '/' + MAXI + ')</b>' + drawOwned(P) + '</div><small>V: close · click an item to buy · click owned item to sell (60%) · Shop works at your base</small></div>';
+    shop.innerHTML = '<div class="win"><h2><span>상점</span><span>골드 ' + Math.floor(P.gold || 0) + '</span></h2><div class="grid">' +
+      ITEMS.map((x) => '<div class="card' + ((P.gold || 0) < x.cost ? ' no' : '') + '" data-i="' + x.id + '"><div class="ic" style="background:' + col(x.hue) + '">' + x.name[0] + '</div><b>' + x.name + '</b><small>' + x.d + '</small><div style="color:#ffd869;margin-top:4px">' + x.cost + '골드</div></div>').join('') +
+      '</div><div class="own"><b>아이템 (' + (P.items || []).length + '/' + MAXI + ')</b>' + drawOwned(P) + '</div><small>V: 닫기 · 아이템 클릭: 구매 · 보유 아이템 클릭: 판매(60%) · 기지에서만 이용 가능</small></div>';
     shop.querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => {
-      if (!(atBase(P) || P.dead)) { notice('Return to your base to shop (B: recall)'); return; }
-      if (!buy(P, c.dataset.i)) notice('Not enough gold or inventory full'); render();
+      if (!(atBase(P) || P.dead)) { notice('상점은 기지에서만 이용할 수 있어요 (B: 귀환)'); return; }
+      if (!buy(P, c.dataset.i)) notice('골드가 부족하거나 가방이 가득 찼습니다'); render();
     }));
     shop.querySelectorAll('.own .it').forEach((c) => c.addEventListener('click', () => { sell(P, +c.dataset.s); render(); }));
   }
   function toggleShop(force) {
     const on = force !== undefined ? force : shop.style.display !== 'flex';
-    if (on && NET.role === 'guest') { notice('Shop is only available in practice / host games for now'); return; }
+    if (on && NET.role === 'guest') { notice('상점은 연습·방장 게임에서만 쓸 수 있어요'); return; }
     shop.style.display = on ? 'flex' : 'none';
     if (on) { render(); if (document.exitPointerLock) document.exitPointerLock(); } else lockPointer();
   }
@@ -140,8 +140,8 @@
     const t = e.target && e.target.tagName; if (t === 'INPUT') return;
     if (e.code === 'KeyV') toggleShop();
     if (e.code === 'KeyB' && G.player && !G.player.dead && NET.role !== 'guest') {
-      const P = G.player; if (atBase(P)) { notice('You are already at your base'); return; }
-      P.recall = { t0: G.time, x: P.x, z: P.z }; notice('Recalling… stand still for 5 seconds');
+      const P = G.player; if (atBase(P)) { notice('이미 기지에 있습니다'); return; }
+      P.recall = { t0: G.time, x: P.x, z: P.z }; notice('귀환 중… 5초간 가만히 서 계세요');
     }
     if (e.code === 'Escape' && shop.style.display === 'flex') shop.style.display = 'none';
   });
@@ -149,7 +149,7 @@
   updateHud = function () {
     _uh();
     const P = G.player; if (!P) return;
-    gb.innerHTML = 'Gold ' + Math.floor(P.gold || 0) + ' ' + (P.items || []).map((id) => '<span class="it" style="background:' + col(BY[id].hue) + '" title="' + BY[id].name + '"></span>').join('');
+    gb.innerHTML = '골드 ' + Math.floor(P.gold || 0) + ' ' + (P.items || []).map((id) => '<span class="it" style="background:' + col(BY[id].hue) + '" title="' + BY[id].name + '"></span>').join('');
   };
 })();
 // Tab 스코어보드 (누르고 있는 동안)
@@ -163,7 +163,7 @@
   const sb = document.createElement('div'); sb.id = 'sb'; document.body.appendChild(sb);
   function draw() {
     const hs = G.units.filter((u) => u.type === 'hero').sort((a, b) => a.team - b.team);
-    sb.innerHTML = '<table><tr><th>Champion</th><th>Name</th><th>Lv</th><th>K / D</th><th>Gold</th><th>Items</th></tr>' + hs.map((h) =>
+    sb.innerHTML = '<table><tr><th>챔피언</th><th>이름</th><th>레벨</th><th>킬 / 데스</th><th>골드</th><th>아이템</th></tr>' + hs.map((h) =>
       '<tr class="' + (h === G.player ? 'me' : '') + '"><td class="t' + h.team + '"><span class="pp" style="background-image:url(' + heroPt(h.heroId) + ')"></span>' + HEROES[h.heroId].name + '</td><td>' + h.name + '</td><td>' + h.level + '</td><td>' + h.kills + ' / ' + h.deaths + '</td><td>' + Math.floor(h.gold || 0) + '</td><td>' + (h.items || []).length + '</td></tr>').join('') + '</table>';
   }
   let timer = null;
