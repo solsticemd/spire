@@ -329,6 +329,7 @@ function killUnit(u, killer) {
     pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' 파괴', u.team === 0 ? '#ff8a8a' : '#7db4ff');
     if (killer) giveXP(killer.team, u.x, u.z, 80);
     if (u.kind === 'core') endGame(1 - u.team);
+    if (u.kind === 'inhib') u.reviveAt = G.time + 300; // 롤: 억제기는 5분 뒤 재생성
   }
 }
 
@@ -607,6 +608,11 @@ function queueWave() {
 }
 
 function updateWaves(dt) {
+  for (const u of G.units) if (u.type === 'structure' && u.kind === 'inhib' && u.dead && u.reviveAt && G.time >= u.reviveAt) {
+    u.dead = false; u.hp = u.maxhp; u.reviveAt = 0; if (u.mesh) u.mesh.visible = true;
+    if (u.ob && W.obstacles.indexOf(u.ob) < 0) W.obstacles.push(u.ob);
+    pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' 재생성', '#d0b060');
+  }
   if (G.time >= G.nextWave) { queueWave(); G.nextWave += G.time >= 1800 ? 20 : G.time >= 840 ? 25 : CONFIG.WAVE_INTERVAL; }
   for (let i = G.spawnQueue.length - 1; i >= 0; i--) {
     const q = G.spawnQueue[i];
