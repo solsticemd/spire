@@ -76,6 +76,7 @@ const MINIONS = {
   golem: { hp: 1900, dmg: 70, range: 2.6, as: 0.6, speed: 3.6, radius: 1.3, height: 2.6, armor: 40, neutral: 1 },
   dragon: { hp: 5200, dmg: 110, range: 4.5, as: 0.55, speed: 3.4, radius: 2.4, height: 4.2, armor: 50, neutral: 1 },
   colossus: { hp: 9000, dmg: 150, range: 5.5, as: 0.5, speed: 3.0, radius: 3.0, height: 5.5, armor: 70, neutral: 1 },
+  super: { hp: 2000, dmg: 160, range: 1.8, as: 0.85, speed: 4.6, radius: 0.7, height: 1.5, armor: 30 },
   siege: { hp: 900, dmg: 40, range: 4.3, as: 1.0, speed: 4.2, radius: 0.7, height: 1.4, armor: 0, structMul: 1.4 },
 };
 

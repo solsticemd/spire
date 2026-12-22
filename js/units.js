@@ -46,7 +46,7 @@ function heroMesh(def, team) {
 function minionMesh(type, team) {
   const g = new THREE.Group();
   const col = CONFIG.TEAM_COLORS[team];
-  const s = type === 'siege' ? 1.6 : type === 'ranged' ? 0.9 : 1.0;
+  const s = type === 'super' ? 2.0 : type === 'siege' ? 1.6 : type === 'ranged' ? 0.9 : 1.0;
   const b = new THREE.Mesh(GEO.mBody, mat(type === 'siege' ? 0x888888 : col));
   b.position.y = 0.5 * s; b.scale.setScalar(s);
   const h = new THREE.Mesh(GEO.mHead, mat(type === 'ranged' ? 0xffe08a : 0xe8d4b8));
@@ -287,7 +287,7 @@ function killUnit(u, killer) {
   u.hp = 0;
   if (u.type === 'hero') {
     u.deaths++;
-    u.respawnAt = G.time + 4 + u.level * 1.3;
+    u.respawnAt = G.time + 6 + u.level * 2.2 + G.time / 60 * 0.5; // 롤: 레벨·게임 시간에 따라 부활 대기 증가
     u.mesh.visible = false;
     u.grapple = null;
     if (killer && killer.type === 'hero') {
@@ -598,6 +598,9 @@ function queueWave() {
     for (const f of (G.mode === 'aram' ? [1] : [0, 1, 2])) {
       const seq = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'];
       if (siege) { seq.push('siege'); if (min >= 14) seq.shift(); }
+      // 적 억제기가 파괴된 라인은 슈퍼 미니언 합류 (롤)
+      const inh = G.units.filter((x) => x.type === 'structure' && x.kind === 'inhib' && x.team !== team && x.floor === f && x.dead).length;
+      if (inh) seq.unshift('super');
       seq.forEach((tp, i) => G.spawnQueue.push({ at: G.time + i * 0.8, type: tp, team, floor: f }));
     }
   }
