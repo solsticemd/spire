@@ -243,6 +243,7 @@ function dealDamage(src, tgt, amount, opts) {
   const dmg = opts.pure ? amount : (amount * 100) / (100 + tgt.armor);
   tgt.hp -= dmg;
   tgt.lastHit = G.time;
+  if (src && src.type === 'hero' && tgt.type === 'hero') { src.aggroT = G.time; src.aggroTeam = tgt.team; }
   tgt.revealUntil = G.time + 1.2;
   if (src) src.revealUntil = G.time + 1.0;
   if (tgt.type !== 'structure' || dmg > 5) {
@@ -494,16 +495,24 @@ function towerAI(s, dt) {
   if (s.kind !== 'tower') return;
   if (G.time < s.nextAtk) return;
   const open = true;
-  // 병력 우선, 없으면 영웅
-  let tgt = nearestEnemy(s, s.range, (e) => e.type === 'minion');
-  if (!tgt) tgt = nearestEnemy(s, s.range, (e) => e.type === 'hero' && !(inSmoke(e, s.team) && hdist(s, e) > 6));
+  // 롤 포탑 우선순위: (아군 챔피언을 때린 적 챔피언) > 대포 > 근접 > 마법 > 챔피언. 한 번 정한 대상은 유지
+  let tgt = s.tgt && !s.tgt.dead && s.tgt.seen !== false && hdist(s, s.tgt) <= s.range ? s.tgt : null;
+  if (tgt && tgt.type === 'hero' && G.time - (s.tgtT || 0) > 1) tgt = null;
+  if (!tgt) {
+    tgt = nearestEnemy(s, s.range, (e) => e.type === 'hero' && G.time - (e.aggroT || -9) < 2 && e.aggroTeam === s.team && !(inSmoke(e, s.team) && hdist(s, e) > 6));
+    for (const mt of ['siege', 'melee', 'ranged']) { if (tgt) break; tgt = nearestEnemy(s, s.range, (e) => e.type === 'minion' && e.mtype === mt); }
+    if (!tgt) tgt = nearestEnemy(s, s.range, (e) => e.type === 'hero' && !(inSmoke(e, s.team) && hdist(s, e) > 6));
+    s.tgt = tgt; s.tgtT = G.time;
+  }
   if (!tgt) return;
   s.nextAtk = G.time + 1 / s.as;
   const col = s.team === 0 ? 0x7db4ff : 0xff6a6a;
   addBeam(V3(s.x, s.y + s.height, s.z), V3(tgt.x, tgt.y + tgt.height * 0.6, tgt.z), col, 0.18, 0.06);
-  // 영웅에게는 연속 피격 시 강해짐
-  const mul = tgt.type === 'hero' ? 1 : 0.9;
-  dealDamage(s, tgt, s.ad * mul);
+  // 같은 대상을 연속으로 때리면 +50%씩(최대 +150%), 5초 지나면 초기화
+  if (s.rampT !== tgt.id || G.time - (s.rampLast || 0) > 5) { s.rampN = 0; s.rampT = tgt.id; }
+  s.rampLast = G.time;
+  const mul = 1 + 0.5 * Math.min(3, s.rampN++);
+  dealDamage(s, tgt, s.ad * (tgt.type === 'minion' && tgt.mtype === 'siege' ? 0.7 : 1) * mul);
 }
 
 // ---------- 정글 몬스터 ----------
