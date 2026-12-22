@@ -113,6 +113,8 @@ function buildRift(scene) {
     const a = lanePointB(lane, s + 4), b = lanePointB(lane, s + 5), dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
     for (const sd of [-1, 1]) { const x = a.x + (-dz / dl) * 12.5 * sd, z = a.z + (dx / dl) * 12.5 * sd; if (okWall(x, z)) bush.push([x, z]); }
   }
+  // 롤처럼 수풀을 3~4개씩 큰 덩어리로 묶는다
+  { const base = bush.slice(); for (const [x, z] of base) { const n = 2 + (rnd() * 2 | 0); for (let i = 0; i < n; i++) { const an = rnd() * 6.28, r = 2.2 + rnd() * 1.4, nx = x + Math.cos(an) * r, nz = z + Math.sin(an) * r; if (Math.abs(nx) < 92 && Math.abs(nz) < 92 && okWall(nx, nz)) bush.push([nx, nz]); } } }
   window.BRUSH = bush;
   const bg = new THREE.IcosahedronGeometry(1.2, 1); bg.scale(1.4, 0.7, 1.2); bg.translate(0, 0.8, 0);
   const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0x0d3a18, roughness: 1, flatShading: true }), bush.length);
