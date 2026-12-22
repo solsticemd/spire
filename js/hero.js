@@ -286,7 +286,7 @@ function updateHeroCommon(u, dt) {
   }
   // 재생
   const quiet = G.time - u.lastHit > 5;
-  const atBase = Math.abs(u.x) > 82 && Math.sign(u.x) === (u.team === 0 ? -1 : 1);
+  const atBase = Math.hypot(u.x - BASE_POS[u.team].x, u.z - BASE_POS[u.team].z) < 20;
   u.hp = Math.min(u.maxhp, u.hp + u.maxhp * (atBase ? 0.12 : quiet ? 0.02 : 0.004) * dt);
   updateDash(u);
   // 패드 발사

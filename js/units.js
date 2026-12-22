@@ -94,8 +94,8 @@ function spawnHero(heroId, team, floor, isPlayer, name) {
 
 function placeAtBase(u, floor) {
   const sx = u.team === 0 ? -1 : 1;
-  u.x = sx * 86; u.z = (Math.random() - 0.5) * 8;
-  u.y = 0; u.vy = 0; u.kx = u.kz = 0; u.floor = laneOfZ(u.z);
+  u.x = BASE_POS[u.team].x + (Math.random() - 0.5) * 8; u.z = BASE_POS[u.team].z + (Math.random() - 0.5) * 8;
+  u.y = 0; u.vy = 0; u.kx = u.kz = 0; u.floor = laneOfPos(u.x, u.z);
   u.grounded = true; u.fallY = u.y;
 }
 
@@ -103,10 +103,10 @@ function spawnMinion(type, team, floor) {
   const d = MINIONS[type];
   const sx = team === 0 ? -1 : 1;
   const u = {
-    id: G.nextId++, type: 'minion', mtype: type, team, name: '', x: sx * 86, z: LANE_Z[floor] + (Math.random() - 0.5) * 2.2,
+    id: G.nextId++, type: 'minion', mtype: type, team, name: '', x: lanePoint(floor, team, 6).x + (Math.random() - 0.5) * 2.2, z: lanePoint(floor, team, 6).z + (Math.random() - 0.5) * 2.2,
     y: CONFIG.FLOOR_Y[floor], vy: 0, kx: 0, kz: 0, yaw: team === 0 ? -Math.PI / 2 : Math.PI / 2,
     radius: d.radius, height: d.height, hp: d.hp, maxhp: d.hp, ad: d.dmg, armor: d.armor, as: d.as,
-    baseSpeed: d.speed, range: d.range, laneZ: LANE_Z[floor] + (Math.random() - 0.5) * 2.4, dead: false, grounded: true, fallY: 0, lastHit: -99,
+    baseSpeed: d.speed, range: d.range, laneZ: 0, dead: false, grounded: true, fallY: 0, lastHit: -99,
     stun: 0, root: 0, slowUntil: 0, slowMul: 1, dashUntil: 0, nextAtk: 0, floor, target: null, scanT: Math.random() * 0.3, revealUntil: 0,
   };
   u.mesh = minionMesh(type, team);
@@ -119,7 +119,7 @@ function addStructure(kind, team, floor, x, name) {
   const d = STRUCTURES[kind];
   const sx = team === 0 ? -1 : 1;
   const s = {
-    id: G.nextId++, type: 'structure', kind, team, floor, name, x: sx * x, z: LANE_Z[floor], y: CONFIG.FLOOR_Y[floor],
+    id: G.nextId++, type: 'structure', kind, team, floor, name, x: lanePoint(floor, team, (93 - x) / 186 * LANE_LEN[floor]).x, z: lanePoint(floor, team, (93 - x) / 186 * LANE_LEN[floor]).z, y: CONFIG.FLOOR_Y[floor],
     radius: d.radius, height: d.height, hp: d.hp, maxhp: d.hp, armor: d.armor, ad: d.dmg || 0, as: d.as || 0,
     range: d.range || 0, dead: false, seen: true, nextAtk: 0, prereq: null, prereqAny: null, lastHit: -99, revealUntil: 0,
     vy: 0, kx: 0, kz: 0, stun: 0, root: 0, slowUntil: 0, slowMul: 1, dashUntil: 0, grounded: true, target: null, scanT: 0,
@@ -193,7 +193,7 @@ function groundMove(u, dt, wx, wz, speed) {
   u.z = Math.max(-MAP_HALF_Z + 0.5, Math.min(MAP_HALF_Z - 0.5, u.z));
   pushOutOfObstacles(u);
   stepVertical(u, dt);
-  u.floor = laneOfZ(u.z);
+  if (u.type !== 'minion') u.floor = laneOfPos(u.x, u.z);
 }
 
 function stepVertical(u, dt) {
@@ -251,10 +251,10 @@ function dealDamage(src, tgt, amount, opts) {
   return dmg;
 }
 
-function giveXP(team, x, floor, amount, only) {
+function giveXP(team, x, z, amount, only) {
   for (const h of G.units) {
     if (h.type !== 'hero' || h.dead || h.team !== team) continue;
-    if (only ? h !== only : (Math.abs(h.x - x) > CONFIG.XP_RANGE || h.floor !== floor)) continue;
+    if (only ? h !== only : Math.hypot(h.x - x, h.z - z) > CONFIG.XP_RANGE * 1.4) continue;
     addXP(h, amount);
   }
 }
@@ -288,7 +288,7 @@ function killUnit(u, killer) {
     u.grapple = null;
     if (killer && killer.type === 'hero') {
       killer.kills++; G.kills[killer.team]++;
-      giveXP(killer.team, u.x, u.floor, CONFIG.HERO_XP + u.level * 10);
+      giveXP(killer.team, u.x, u.z, CONFIG.HERO_XP + u.level * 10);
       pushFeed(killer.name + ' → ' + u.name, killer.team === 0 ? '#7db4ff' : '#ff8a8a');
     } else {
       G.kills[1 - u.team]++;
@@ -299,15 +299,15 @@ function killUnit(u, killer) {
     if (u.team === 2) {
       if (killer && killer.team !== 2) {
         const big = u.mtype === 'dragon' || u.mtype === 'colossus';
-        giveXP(killer.team, u.x, u.floor, u.mtype === 'colossus' ? 600 : big ? 400 : u.mtype === 'golem' ? 160 : 70, big ? null : (killer.type === 'hero' ? killer : null));
+        giveXP(killer.team, u.x, u.z, u.mtype === 'colossus' ? 600 : big ? 400 : u.mtype === 'golem' ? 160 : 70, big ? null : (killer.type === 'hero' ? killer : null));
         if (big) {
           for (const h of G.units) if (h.type === 'hero' && !h.dead && h.team === killer.team) h.hp = Math.min(h.maxhp, h.hp + h.maxhp * 0.3);
           pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' 장로 드레이크 처치', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
         }
       }
       addFx('ring', u.x, u.y + 0.5, u.z, u.radius * 3, 0xd9a441, 0.5);
-    } else if (killer) giveXP(killer.team, u.x, u.floor, CONFIG.MINION_XP * (u.mtype === 'siege' ? 2 : 1), killer.type === 'hero' ? killer : null);
-    else giveXP(1 - u.team, u.x, u.floor, 10);
+    } else if (killer) giveXP(killer.team, u.x, u.z, CONFIG.MINION_XP * (u.mtype === 'siege' ? 2 : 1), killer.type === 'hero' ? killer : null);
+    else giveXP(1 - u.team, u.x, u.z, 10);
     addFx('ring', u.x, u.y + 0.5, u.z, 1.2, 0xffffff, 0.3);
   } else if (u.type === 'structure') {
     u.mesh.visible = false;
@@ -317,7 +317,7 @@ function killUnit(u, killer) {
     addFx('ring', u.x, u.y + 3, u.z, u.radius * 3, 0xffffff, 0.6);
     if (u.kind === 'tower') G.towersLeft[u.team]--;
     pushFeed(CONFIG.TEAM_NAMES[u.team] + ' ' + u.name + ' 파괴', u.team === 0 ? '#ff8a8a' : '#7db4ff');
-    if (killer) giveXP(killer.team, u.x, u.floor, 80);
+    if (killer) giveXP(killer.team, u.x, u.z, 80);
     if (u.kind === 'core') endGame(1 - u.team);
   }
 }
@@ -472,8 +472,12 @@ function minionAI(u, dt) {
       dealDamage(u, tgt, u.ad * mul);
     }
   } else {
-    wx = dirx; wz = (u.laneZ - u.z) * 0.8;
-    u.yaw = u.team === 0 ? -Math.PI / 2 : Math.PI / 2;
+    const pj = laneProject(u.floor, u.x, u.z), L = LANE_LEN[u.floor];
+    const sOwn = u.team === 0 ? pj.s : L - pj.s;
+    const pp = lanePoint(u.floor, u.team, Math.min(L, sOwn + 10));
+    const ddx = pp.x - u.x, ddz = pp.z - u.z, dl = Math.hypot(ddx, ddz) || 1;
+    wx = ddx / dl; wz = ddz / dl;
+    u.yaw = Math.atan2(-ddx, -ddz);
   }
   groundMove(u, dt, wx, wz, u.baseSpeed);
 }
@@ -497,12 +501,11 @@ function towerAI(s, dt) {
 // ---------- 정글 몬스터 ----------
 function campList() {
   const L = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const ax of [34, 62]) {
-    const golem = sz < 0;
-    L.push({ kind: golem ? 'golem' : 'wolf', n: golem ? 1 : 3, x: sx * ax, z: sz * 19, floor: sz < 0 ? 1 : 2, respawn: 60, name: golem ? '돌 골렘' : '늑대 무리' });
-  }
-  L.push({ kind: 'colossus', n: 1, x: 0, z: 19, floor: 2, respawn: 240, name: '고대 거신', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
-  L.push({ kind: 'dragon', n: 1, x: 0, z: -19, floor: 1, respawn: 150, name: '장로 드레이크', boss: 1 });
+  // 블루 진영 정글(왼쪽/아래쪽)을 점대칭으로 레드 진영에도 배치
+  const blue = [['golem', 1, -56, 16, '돌 골렘'], ['wolf', 3, -46, 40, '늑대 무리'], ['wolf', 3, -16, 56, '늑대 무리'], ['golem', 1, -38, 60, '돌 골렘']];
+  for (const [k, n, x, z, name] of blue) for (const sg of [1, -1]) L.push({ kind: k, n, x: x * sg, z: z * sg, floor: 1, respawn: 60, name });
+  L.push({ kind: 'colossus', n: 1, x: -38, z: -38, floor: 0, respawn: 240, name: '고대 거신', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
+  L.push({ kind: 'dragon', n: 1, x: 38, z: 38, floor: 2, respawn: 150, name: '장로 드레이크', boss: 1 });
   return L;
 }
 function spawnMonster(kind, x, z, floor, camp) {

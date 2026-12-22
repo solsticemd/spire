@@ -31,7 +31,7 @@
       u.hp = Math.min(u.maxhp, u.maxhp * ratio);
     }
   };
-  const atBase = (u) => Math.abs(u.x) > 82 && Math.sign(u.x) === (u.team === 0 ? -1 : 1);
+  const atBase = (u) => Math.hypot(u.x - BASE_POS[u.team].x, u.z - BASE_POS[u.team].z) < 20;
   function give(u, g) { if (u && u.type === 'hero') u.gold = (u.gold || 0) + g; }
   function buy(u, id) {
     const x = BY[id]; u.items = u.items || [];

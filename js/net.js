@@ -208,7 +208,7 @@ function guestSmooth(dt) {
       while (dy < -Math.PI) dy += 2 * Math.PI;
       u.yaw += dy * k;
     }
-    u.floor = laneOfZ(u.z);
+    if (u.type !== 'minion') u.floor = laneOfPos(u.x, u.z);
     u.mesh.position.set(u.x, u.y, u.z);
     u.mesh.rotation.y = u.yaw;
     if (u.type === 'hero') {

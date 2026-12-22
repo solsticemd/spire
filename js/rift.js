@@ -1,0 +1,71 @@
+// 소환사의 협곡식 맵 바닥 그림과 정글 장식 (정사각형, 대각선 강, 3개 라인, 드래곤/바론 둥지)
+function buildRift(scene) {
+  const SZ = 2048, S = 98, k = SZ / (2 * S);
+  const cv = document.createElement('canvas'); cv.width = cv.height = SZ;
+  const g = cv.getContext('2d');
+  const P = (x, z) => [(x + S) * k, (z + S) * k];
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  // 정글 바닥
+  g.fillStyle = '#2c5230'; g.fillRect(0, 0, SZ, SZ);
+  for (let i = 0; i < 900; i++) { const [x, y] = [rnd() * SZ, rnd() * SZ]; g.fillStyle = rnd() < 0.5 ? 'rgba(20,50,25,0.16)' : 'rgba(80,120,60,0.12)'; g.beginPath(); g.arc(x, y, 14 + rnd() * 50, 0, 7); g.fill(); }
+  // 강 (좌상 -> 우하 대각선)
+  const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.lineJoin = g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => { const [x, y] = P(q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
+  const river = [[-100, -100], [100, 100]];
+  line(river, 24, '#5d7f55'); line(river, 19, '#27688f'); line(river, 12, '#3b86b3'); line(river, 5, '#6cb0d3');
+  // 라인
+  for (const p of LANE_PATHS) { line(p, 25, '#4a3d25'); line(p, 22, '#a98f5c'); line(p, 14, '#b9a06b'); line(p, 1.2, '#d9c58f'); }
+  // 베이스
+  for (const t of [0, 1]) {
+    const [x, y] = P(BASE_POS[t].x, BASE_POS[t].z);
+    const col = t ? ['#6a2a2a', '#a14646'] : ['#26417a', '#4a72b8'];
+    g.fillStyle = col[0]; g.beginPath(); g.arc(x, y, 15 * k, 0, 7); g.fill();
+    g.fillStyle = col[1]; g.beginPath(); g.arc(x, y, 12 * k, 0, 7); g.fill();
+    g.fillStyle = '#c9b88a'; g.beginPath(); g.arc(x, y, 6 * k, 0, 7); g.fill();
+  }
+  // 둥지: 바론(좌상), 드래곤(우하)
+  for (const [px, pz, c1, c2] of [[-38, -38, '#2a1640', '#4b2a6b'], [38, 38, '#4a1c14', '#7a3524']]) {
+    const [x, y] = P(px, pz);
+    g.fillStyle = '#1a1612'; g.beginPath(); g.arc(x, y, 12 * k, 0, 7); g.fill();
+    g.fillStyle = c1; g.beginPath(); g.arc(x, y, 10 * k, 0, 7); g.fill();
+    g.fillStyle = c2; g.beginPath(); g.arc(x, y, 6 * k, 0, 7); g.fill();
+  }
+  // 몬스터 캠프 자리
+  for (const c of campList()) { if (c.boss) continue; const [x, y] = P(c.x, c.z); g.fillStyle = '#6b5a3a'; g.beginPath(); g.arc(x, y, 4.2 * k, 0, 7); g.fill(); g.fillStyle = '#7d6b46'; g.beginPath(); g.arc(x, y, 2.8 * k, 0, 7); g.fill(); }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, color: 0xd8d8d8, envMapIntensity: 0.1 }));
+  plane.rotation.x = -Math.PI / 2; plane.position.y = 0.03; plane.receiveShadow = true;
+  scene.add(plane);
+
+  // 정글 나무와 바위 (라인, 강, 둥지, 기지 주변은 비운다)
+  const free = (x, z) => {
+    for (let i = 0; i < 3; i++) if (laneProject(i, x, z).d < 15) return false;
+    if (Math.abs(x - z) / 1.414 < 12) return false;
+    if (Math.hypot(x + 38, z + 38) < 15 || Math.hypot(x - 38, z - 38) < 15) return false;
+    for (const b of BASE_POS) if (Math.hypot(x - b.x, z - b.z) < 28) return false;
+    for (const c of campList()) if (Math.hypot(x - c.x, z - c.z) < 9) return false;
+    return Math.abs(x) < 94 && Math.abs(z) < 94;
+  };
+  const trees = [];
+  for (let tries = 0; trees.length < 330 && tries < 6000; tries++) {
+    const x = (rnd() - 0.5) * 190, z = (rnd() - 0.5) * 190;
+    if (free(x, z)) trees.push([x, z, 0.8 + rnd() * 0.9]);
+  }
+  const cone = new THREE.ConeGeometry(2.1, 6.5, 7); cone.translate(0, 4.5, 0);
+  const trunk = new THREE.CylinderGeometry(0.35, 0.5, 2.2, 6); trunk.translate(0, 1.1, 0);
+  const mT = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ color: 0x2f7a3e, roughness: 0.9, flatShading: true }), trees.length);
+  const mK = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 }), trees.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  trees.forEach(([x, z, s], i) => {
+    ps.set(x, 0, z); sc.set(s, s * (0.9 + rnd() * 0.5), s); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+    m4.compose(ps, q, sc); mT.setMatrixAt(i, m4); mK.setMatrixAt(i, m4);
+    W.obstacles.push({ x, z, r: 0.9 * s, y0: 0, y1: 8 });
+  });
+  scene.add(mT); scene.add(mK);
+  // 기지 샘 (팀 색 링)
+  for (const t of [0, 1]) {
+    const col = CONFIG.TEAM_COLORS[t];
+    const ring = new THREE.Mesh(new THREE.RingGeometry(6, 6.5, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(BASE_POS[t].x, 0.08, BASE_POS[t].z); scene.add(ring);
+  }
+}

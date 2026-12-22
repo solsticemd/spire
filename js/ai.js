@@ -54,11 +54,7 @@ function botThink(u) {
   const near = (arr) => arr.sort((p, q) => hdist(u, p) - hdist(u, q))[0];
 
   // 다른 층이면 자기 라인 층으로 이동
-  if (u.floor !== u.laneFloor && !heroes.length && Math.abs(u.z - LANE_Z[u.laneFloor]) > 6) {
-    const n = navWish(u, u.x + sgn * 10, LANE_Z[u.laneFloor], u.floor);
-    b.wx = n.wx; b.wz = n.wz;
-    return;
-  }
+  
 
   let tgt = null;
   if (!b.retreat) {
@@ -68,7 +64,7 @@ function botThink(u) {
 
   if (b.retreat) {
     // 자기 진영 쪽으로 후퇴. 사격 가능하면 쏘면서
-    b.wx = -sgn; b.wz = -u.z * 0.2;
+    { const bx = BASE_POS[u.team].x - u.x, bz = BASE_POS[u.team].z - u.z, bl = Math.hypot(bx, bz) || 1; b.wx = bx / bl; b.wz = bz / bl; }
     const h = near(heroes);
     if (h && ranged && losClear(u, h)) { b.fire = botAim(u, h); b.faceE = h; }
     if (h && !ranged) { b.faceE = null; }
@@ -113,13 +109,17 @@ function botThink(u) {
   }
 
   // 적이 없으면 아군 병력 선두를 따라 전진 (선두 약간 뒤)
-  const mins = G.units.filter((m) => m.type === 'minion' && !m.dead && m.team === u.team && m.floor === u.laneFloor);
-  let frontX = sgn > 0 ? -70 : 70;
-  for (const m of mins) frontX = sgn > 0 ? Math.max(frontX, m.x) : Math.min(frontX, m.x);
-  const goalX = frontX - sgn * (ranged ? 6 : 2);
-  const dx = goalX - u.x;
-  b.wx = Math.abs(dx) > 1.5 ? Math.sign(dx) : 0;
-  b.wz = (LANE_Z[u.laneFloor] - u.z) * 0.25;
+  const lane = u.laneFloor, LL = LANE_LEN[lane];
+  let front = -1;
+  for (const m of G.units) {
+    if (m.type !== 'minion' || m.dead || m.team !== u.team || m.floor !== lane) continue;
+    const pj = laneProject(lane, m.x, m.z); const so = u.team === 0 ? pj.s : LL - pj.s;
+    if (so > front) front = so;
+  }
+  const goalS = front < 0 ? 24 : Math.max(10, front - (ranged ? 6 : 2));
+  const gp = lanePoint(lane, u.team, goalS);
+  const gx = gp.x - u.x, gz = gp.z - u.z, gl = Math.hypot(gx, gz);
+  if (gl > 2) { b.wx = gx / gl; b.wz = gz / gl; }
 }
 
 // 맵 끝/옆으로 떨어지지 않게 이동 방향을 보정

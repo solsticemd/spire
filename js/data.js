@@ -4,8 +4,8 @@
 
 const CONFIG = {
   FLOOR_Y: [0, 0, 0],
-  FLOOR_NAMES: ['상단', '중앙', '하단'],
-  FLOOR_COLORS: [0x8a6a3c, 0x2f7d7a, 0x5b4aa8],
+  FLOOR_NAMES: ['탑', '미드', '바텀'],
+  FLOOR_COLORS: [0xb39a68, 0xb39a68, 0xb39a68],
   X_END: 86,
   GRAVITY: 32,
   JUMP: 11,
@@ -23,9 +23,42 @@ const CONFIG = {
 CONFIG.X_HALF = 98;
 const FLOOR_HALF_Z = [26, 18, 12];
 // 평면 맵: 라인 3개(기존 층 0,1,2)를 한 바닥 위에 가로로 나란히 둔다. 라인 사이는 정글.
-const LANE_Z = [-38, 0, 38];
-const MAP_HALF_Z = 56;
-const laneOfZ = (z) => { let b = 0, bd = 1e9; for (let i = 0; i < 3; i++) { const d = Math.abs(z - LANE_Z[i]); if (d < bd) { bd = d; b = i; } } return b; };
+// 소환사의 협곡식 정사각형 맵: 블루 진영은 왼쪽 아래, 레드 진영은 오른쪽 위.
+// 라인 0=탑(왼쪽 변을 타고 위쪽 변으로), 1=미드(대각선), 2=바텀(아래쪽 변을 타고 오른쪽 변으로)
+const MAP_HALF_Z = 98;
+const BASE_POS = [{ x: -82, z: 82 }, { x: 82, z: -82 }];
+const LANE_PATHS = [
+  [[-80, 80], [-80, -80], [80, -80]],
+  [[-80, 80], [80, -80]],
+  [[-80, 80], [80, 80], [80, -80]],
+];
+const LANE_LEN = LANE_PATHS.map((p) => { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; });
+// s: 블루 기지에서 라인을 따라 잰 거리 -> 좌표
+function lanePointB(lane, s) {
+  const p = LANE_PATHS[lane];
+  s = Math.max(0, Math.min(LANE_LEN[lane], s));
+  for (let i = 1; i < p.length; i++) {
+    const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    if (s <= l || i === p.length - 1) { const t = Math.min(1, s / l); return { x: p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, z: p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t }; }
+    s -= l;
+  }
+}
+// 팀 기준 거리(자기 기지에서부터)
+function lanePoint(lane, team, s) { return lanePointB(lane, team === 0 ? s : LANE_LEN[lane] - s); }
+function laneProject(lane, x, z) {
+  const p = LANE_PATHS[lane]; let best = { s: 0, d: 1e9 }, acc = 0;
+  for (let i = 1; i < p.length; i++) {
+    const ax = p[i - 1][0], az = p[i - 1][1], bx = p[i][0], bz = p[i][1], l = Math.hypot(bx - ax, bz - az);
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (l * l)));
+    const d = Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t));
+    if (d < best.d) best = { s: acc + t * l, d };
+    acc += l;
+  }
+  return best;
+}
+const laneOfPos = (x, z) => { let b = 1, bd = 1e9; for (let i = 0; i < 3; i++) { const d = laneProject(i, x, z).d; if (d < bd) { bd = d; b = i; } } return b; };
+const laneOfZ = (z) => 1;
+const LANE_Z = [0, 0, 0];
 
 // 구멍(낙하 구멍): 위층 바닥에 뚫린 곳. 떨어지면 아래층으로 간다. (z 0 근처는 라인이라 비워 둠)
 const HOLES = [];

@@ -175,14 +175,14 @@ function buildWorld(scene) {
   wall(2 * hx + 4, 5, 1, 0, 2.5, MAP_HALF_Z + 0.5);
   wall(1, 5, 2 * MAP_HALF_Z, -hx - 0.5, 2.5, 0);
   wall(1, 5, 2 * MAP_HALF_Z, hx + 0.5, 2.5, 0);
-  // 라인 표시 (바닥 띠)
-  for (let f = 0; f < 3; f++) {
+  // 라인 표시는 rift.js 의 바닥 그림이 담당
+  for (let f = 0; f < 0; f++) {
     const band = new THREE.Mesh(new THREE.PlaneGeometry(2 * hx, 2 * 11), new THREE.MeshBasicMaterial({ color: CONFIG.FLOOR_COLORS[f], transparent: true, opacity: 0.12, depthWrite: false }));
     band.rotation.x = -Math.PI / 2; band.position.set(0, 0.04, LANE_Z[f]); scene.add(band);
   }
 
-  // 기둥 (엄폐물)
-  for (const sx of [-1, 1]) {
+  // 기둥 (엄폐물) - 평면 맵에서는 쓰지 않음
+  for (const sx of []) {
     addColumn(scene, 0, sx * 12, 7.5, 1.2, 7);
     addColumn(scene, 0, sx * 12, -7.5, 1.2, 7);
     addColumn(scene, 0, sx * 50, 7.5, 1.2, 7);
@@ -192,11 +192,10 @@ function buildWorld(scene) {
     addColumn(scene, 1, sx * 52, 6.5, 1.0, 6);
     addColumn(scene, 1, sx * 52, -6.5, 1.0, 6);
   }
-  addColumn(scene, 0, 0, 8, 1.4, 7);
-  addColumn(scene, 0, 0, -8, 1.4, 7);
+  if (window.buildRift) buildRift(scene);
 
   // 멀리 보이는 탑 중심 기둥 (층 구분 랜드마크)
-  for (let f = 0; f < 3; f++) {
+  for (let f = 0; f < 0; f++) {
     const ring = new THREE.Mesh(
       new THREE.BoxGeometry(2 * hx, 0.6, 0.6),
       new THREE.MeshBasicMaterial({ color: CONFIG.FLOOR_COLORS[f] })

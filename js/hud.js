@@ -176,11 +176,15 @@ function drawMinimap() {
   const my = (z) => ((z + MAP_HALF_Z) / (2 * MAP_HALF_Z)) * H_;
   c.clearRect(0, 0, W_, H_);
   c.fillStyle = '#0a0f1e'; c.fillRect(0, 0, W_, H_);
-  c.fillStyle = '#1a2036'; c.fillRect(0, 0, W_, H_);
-  for (let i = 0; i < 3; i++) {
-    c.fillStyle = '#' + CONFIG.FLOOR_COLORS[i].toString(16).padStart(6, '0') + '88';
-    c.fillRect(0, my(LANE_Z[i] - 11), W_, my(LANE_Z[i] + 11) - my(LANE_Z[i] - 11));
-  }
+  c.fillStyle = '#2d5231'; c.fillRect(0, 0, W_, H_);
+  // 강
+  c.strokeStyle = '#2d6f9c'; c.lineWidth = 9; c.beginPath(); c.moveTo(mx(-98), my(-98)); c.lineTo(mx(98), my(98)); c.stroke();
+  // 라인
+  c.strokeStyle = '#b59b66'; c.lineWidth = 7; c.lineJoin = 'round';
+  for (const p of LANE_PATHS) { c.beginPath(); p.forEach((q, i) => (i ? c.lineTo(mx(q[0]), my(q[1])) : c.moveTo(mx(q[0]), my(q[1])))); c.stroke(); }
+  c.fillStyle = '#3a2150'; c.beginPath(); c.arc(mx(-38), my(-38), 6, 0, 7); c.fill();
+  c.fillStyle = '#6a2a1c'; c.beginPath(); c.arc(mx(38), my(38), 6, 0, 7); c.fill();
+  for (const t of [0, 1]) { c.fillStyle = t ? '#7a2b2b' : '#2b4a8a'; c.beginPath(); c.arc(mx(BASE_POS[t].x), my(BASE_POS[t].z), 14, 0, 7); c.fill(); }
   for (const h of HOLES) {
     if (h.floor !== f) continue;
     c.fillStyle = '#05060c';

@@ -560,7 +560,7 @@ function artDecorate(scene) {
   const stoneD = amat(0x2c3144, { roughness: 0.9 });
   const trims = [0xe2b04a, 0x49e0c9, 0xa78bfa];
   const lanterns = [];
-  for (let f = 0; f < 3; f++) {
+  for (let f = 0; f < 0; f++) {
     const y = CONFIG.FLOOR_Y[f], hz = FLOOR_HALF_Z[f];
     // 가장자리 난간 + 발광 띠
     for (const sz of [-1, 1]) {
@@ -588,7 +588,7 @@ function artDecorate(scene) {
     const p = new THREE.PointLight(0xffc27a, 0.5, 26); p.position.set(...lanterns[i]); scene.add(p);
   }
   // 베이스 샘/마법진
-  for (const sx of [-1, 1]) {
+  for (const sx of []) {
     const col = CONFIG.TEAM_COLORS[sx < 0 ? 0 : 1];
     const pad = part(CY(7, 7.4, 0.3, 36), amat(0x20263a), sx * 90, 0.1, 0, scene);
     const ring = part(new THREE.RingGeometry(5.2, 5.6, 48), aglow(col, 0.8), sx * 90, 0.28, 0, scene); ring.rotation.x = -Math.PI / 2;
@@ -596,8 +596,8 @@ function artDecorate(scene) {
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; part(CY(0.25, 0.35, 3.2 + (i % 2), 6), amat(0x4a5068), sx * 90 + Math.cos(a) * 6.3, 1.7, Math.sin(a) * 6.3, scene); part(SP(0.3), aglow(col), sx * 90 + Math.cos(a) * 6.3, 3.6 + (i % 2), Math.sin(a) * 6.3, scene); }
   }
   // 중앙 탑 코어 기둥(멀리 보이는 랜드마크) + 떠다니는 파편
-  const spire = part(CY(2.5, 4, 80, 8), amat(0x2a3050, { roughness: 0.7 }), 0, 40, -FLOOR_HALF_Z[0] - 22, scene);
-  part(new THREE.OctahedronGeometry(5), aglow(0xa78bfa), 0, 86, -FLOOR_HALF_Z[0] - 22, scene, 1, 1.8, 1);
+  const spire = part(CY(2.5, 4, 80, 8), amat(0x2a3050, { roughness: 0.7 }), 0, 40, -190, scene);
+  part(new THREE.OctahedronGeometry(5), aglow(0xa78bfa), 0, 86, -190, scene, 1, 1.8, 1);
   ART.floaters = [];
   const rockD = artTex('dark_rock_diff', 0.35, 0.35, true), rockN = artTex('dark_rock_nor', 0.35, 0.35, false);
   const rockMat = new THREE.MeshStandardMaterial({ map: rockD, normalMap: rockN, roughness: 0.95, metalness: 0, color: 0xc8cde0, emissive: 0x161c30, envMapIntensity: 0.5 });
@@ -623,9 +623,9 @@ function artDecorate(scene) {
   };
   for (let i = 0; i < 12; i++) {
     const side = i % 2 ? 1 : -1;
-    island(7 + Math.random() * 16, (Math.random() - 0.5) * 340, -6 + Math.random() * 80, side * (60 + Math.random() * 120));
+    island(7 + Math.random() * 16, (Math.random() - 0.5) * 340, -6 + Math.random() * 80, side * (125 + Math.random() * 120));
   }
-  for (let i = 0; i < 26; i++) island(0.8 + Math.random() * 2.6, (Math.random() - 0.5) * 300, -10 + Math.random() * 90, (Math.random() < 0.5 ? -1 : 1) * (36 + Math.random() * 90));
+  for (let i = 0; i < 26; i++) island(0.8 + Math.random() * 2.6, (Math.random() - 0.5) * 300, -10 + Math.random() * 90, (Math.random() < 0.5 ? -1 : 1) * (125 + Math.random() * 90));
   // 구름바다
   for (let i = 0; i < 26; i++) {
     const sp = glowSprite(scene, 0x9aa6d8, 70 + Math.random() * 90, (Math.random() - 0.5) * 360, -22 + Math.random() * 10, (Math.random() - 0.5) * 300, 0.1 + Math.random() * 0.08);
