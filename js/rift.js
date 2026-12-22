@@ -5,15 +5,24 @@ function buildRift(scene) {
   const g = cv.getContext('2d');
   const P = (x, z) => [(x + S) * k, (z + S) * k];
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  // 정글 바닥
-  g.fillStyle = '#2c5230'; g.fillRect(0, 0, SZ, SZ);
-  for (let i = 0; i < 900; i++) { const [x, y] = [rnd() * SZ, rnd() * SZ]; g.fillStyle = rnd() < 0.5 ? 'rgba(20,50,25,0.16)' : 'rgba(80,120,60,0.12)'; g.beginPath(); g.arc(x, y, 14 + rnd() * 50, 0, 7); g.fill(); }
-  // 강 (좌상 -> 우하 대각선)
+  // 정글 바닥: 세 가지 풀색 얼룩 + 잔 풀잎 점
+  g.fillStyle = '#2a4f2e'; g.fillRect(0, 0, SZ, SZ);
+  const blob = (cols, n, rmin, rmax) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[(rnd() * cols.length) | 0]; g.beginPath(); g.arc(rnd() * SZ, rnd() * SZ, rmin + rnd() * (rmax - rmin), 0, 7); g.fill(); } };
+  blob(['rgba(30,70,34,0.20)', 'rgba(18,48,24,0.20)', 'rgba(70,110,52,0.14)'], 700, 20, 90);
+  blob(['rgba(95,135,60,0.10)', 'rgba(20,55,28,0.14)'], 1500, 6, 22);
+  for (let i = 0; i < 14000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(120,170,80,0.18)' : 'rgba(10,35,15,0.22)'; g.beginPath(); g.arc(rnd() * SZ, rnd() * SZ, 1 + rnd() * 1.8, 0, 7); g.fill(); }
   const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.lineJoin = g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => { const [x, y] = P(q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
-  const river = [[-100, -100], [100, 100]];
-  line(river, 24, '#5d7f55'); line(river, 19, '#27688f'); line(river, 12, '#3b86b3'); line(river, 5, '#6cb0d3');
-  // 라인
-  for (const p of LANE_PATHS) { line(p, 25, '#4a3d25'); line(p, 22, '#a98f5c'); line(p, 14, '#b9a06b'); line(p, 1.2, '#d9c58f'); }
+  // 둥글게 일렁이는 가장자리를 만드는 경로 칠하기
+  const wob = (pts, r, col, j) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], l = Math.hypot(bx - ax, bz - az); for (let t = 0; t <= l; t += 1.2) { const x = ax + (bx - ax) * t / l, z = az + (bz - az) * t / l, [px, py] = P(x + (rnd() - 0.5) * j, z + (rnd() - 0.5) * j); g.fillStyle = col; g.beginPath(); g.arc(px, py, (r + (rnd() - 0.5) * j * 0.6) * k, 0, 7); g.fill(); } } };
+  // 강 (좌상 -> 우하 대각선): 둑(모래) -> 물 -> 깊은 물
+  const river = [[-104, -104], [104, 104]];
+  wob(river, 13.5, '#7d8a55', 2.4); wob(river, 11.5, '#bfae7a', 1.8); wob(river, 9.4, '#2b6f99', 1.0); wob(river, 6.2, '#3d8bb8', 0.8); wob(river, 2.8, '#69afd2', 0.6);
+  for (let i = 0; i < 160; i++) { const t = (rnd() - 0.5) * 200, o = (rnd() - 0.5) * 12; const [px, py] = P(t + o * 0.7, t - o * 0.7); g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.ellipse(px, py, (1 + rnd() * 3) * k, 0.4 * k, 0.78, 0, 7); g.fill(); }
+  // 라인: 흙길 + 자갈 + 중앙 밝은 길
+  for (const pth of LANE_PATHS) {
+    wob(pth, 12.2, '#4f5f36', 2.6); wob(pth, 10.8, '#6f6446', 1.6); wob(pth, 9.6, '#857550', 1.2); wob(pth, 5.5, '#908058', 1.6);
+    for (let i = 0; i < 700; i++) { const sg = (rnd() * (pth.length - 1)) | 0, t = rnd(); const x = pth[sg][0] + (pth[sg + 1][0] - pth[sg][0]) * t + (rnd() - 0.5) * 20, z = pth[sg][1] + (pth[sg + 1][1] - pth[sg][1]) * t + (rnd() - 0.5) * 20; const [px, py] = P(x, z); g.fillStyle = rnd() < 0.5 ? 'rgba(60,50,30,0.30)' : 'rgba(210,190,140,0.25)'; g.beginPath(); g.arc(px, py, (0.15 + rnd() * 0.3) * k, 0, 7); g.fill(); }
+  }
   // 베이스
   for (const t of [0, 1]) {
     const [x, y] = P(BASE_POS[t].x, BASE_POS[t].z);
@@ -21,6 +30,8 @@ function buildRift(scene) {
     g.fillStyle = col[0]; g.beginPath(); g.arc(x, y, 15 * k, 0, 7); g.fill();
     g.fillStyle = col[1]; g.beginPath(); g.arc(x, y, 12 * k, 0, 7); g.fill();
     g.fillStyle = '#c9b88a'; g.beginPath(); g.arc(x, y, 6 * k, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2; for (let r2 = 3; r2 <= 12; r2 += 3) { g.beginPath(); g.arc(x, y, r2 * k, 0, 7); g.stroke(); }
+    for (let a2 = 0; a2 < 12; a2++) { g.beginPath(); g.moveTo(x + Math.cos(a2 * 0.5236) * 6 * k, y + Math.sin(a2 * 0.5236) * 6 * k); g.lineTo(x + Math.cos(a2 * 0.5236) * 12 * k, y + Math.sin(a2 * 0.5236) * 12 * k); g.stroke(); }
   }
   // 둥지: 바론(좌상), 드래곤(우하)
   for (const [px, pz, c1, c2] of [[-38, -38, '#2a1640', '#4b2a6b'], [38, 38, '#4a1c14', '#7a3524']]) {
@@ -47,11 +58,11 @@ function buildRift(scene) {
     return Math.abs(x) < 94 && Math.abs(z) < 94;
   };
   const trees = [];
-  for (let tries = 0; trees.length < 330 && tries < 6000; tries++) {
+  for (let tries = 0; trees.length < 520 && tries < 9000; tries++) {
     const x = (rnd() - 0.5) * 190, z = (rnd() - 0.5) * 190;
-    if (free(x, z)) trees.push([x, z, 0.8 + rnd() * 0.9]);
+    if (free(x, z)) trees.push([x, z, 0.55 + rnd() * 0.6]);
   }
-  const cone = new THREE.ConeGeometry(1.5, 5.2, 7); cone.translate(0, 3.8, 0);
+  const cone = new THREE.ConeGeometry(1.25, 4.6, 8); cone.translate(0, 3.4, 0);
   const trunk = new THREE.CylinderGeometry(0.35, 0.5, 2.2, 6); trunk.translate(0, 1.1, 0);
   const mT = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ color: 0x0c3016, roughness: 0.9, flatShading: true }), trees.length);
   const mK = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: 0x20140a, roughness: 1 }), trees.length);
