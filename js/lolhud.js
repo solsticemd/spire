@@ -40,3 +40,25 @@
     if (u.type === 'minion') killer.cs = (killer.cs || 0) + 1;
   };
 })();
+
+// 스킬 툴팁: 이름, 키, 재사용 대기시간, 설명 (롤)
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `#sktip{position:fixed;display:none;width:260px;z-index:25;pointer-events:none;background:linear-gradient(#141c33f5,#090d1af5);border:1px solid #8a7a4a;box-shadow:0 0 0 2px #0a0f1e,0 6px 18px #000c;padding:10px 12px;color:#cfd6ea;font:12px/1.5 SpireBody,sans-serif}
+#sktip h4{margin:0 0 2px;color:#f2d37a;font:bold 15px SpireBody,sans-serif}#sktip .m{color:#7d8bb0;margin-bottom:6px}#sktip b{color:#ffd869;font-weight:600}
+#skills .sk{pointer-events:auto}`;
+  document.head.appendChild(st);
+  const tip = document.createElement('div'); tip.id = 'sktip'; document.body.appendChild(tip);
+  const KN = { Q: 'Q', E: 'W', Shift: 'E', F: 'R' };
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest && e.target.closest('.sk'); if (!el || !G.player) { tip.style.display = 'none'; return; }
+    const k = el.id.slice(2), s = HEROES[G.player.heroId].skills[k]; if (!s) return;
+    const d = (window.CODEX_DESC && window.CODEX_DESC[s.id]) || '';
+    const st = [];
+    if (s.cd) st.push('재사용 대기시간 <b>' + s.cd + '초</b>'); if (s.range) st.push('사거리 <b>' + s.range + '</b>');
+    if (s.dmg) st.push('피해량 <b>' + s.dmg + '</b>'); if (s.stun) st.push('기절 <b>' + s.stun + '초</b>'); if (s.root) st.push('속박 <b>' + s.root + '초</b>');
+    tip.innerHTML = '<h4>' + s.name + ' <small style="color:#9fb0d8">[' + KN[k] + ']</small></h4><div class="m">' + (k === 'F' ? '궁극기' : '일반 스킬') + ' · 랭크 ' + G.player.rank[k] + '/3</div>' + d + '<div style="margin-top:6px">' + st.join(' · ') + '</div>';
+    const r = el.getBoundingClientRect(); tip.style.display = 'block';
+    tip.style.left = Math.max(8, Math.min(innerWidth - 270, r.left + r.width / 2 - 130)) + 'px'; tip.style.top = (r.top - tip.offsetHeight - 10) + 'px';
+  });
+})();
