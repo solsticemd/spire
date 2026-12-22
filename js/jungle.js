@@ -64,6 +64,13 @@
   const _mm = minionMesh;
   minionMesh = function (type, team) {
     if (!MINIONS[type] || !MINIONS[type].neutral) return _mm(type, team);
+    if (type === 'bluebuff' || type === 'redbuff') {
+      const o = minionMesh('golem', team), b = o.userData.body, c = new THREE.Color(type === 'bluebuff' ? 0x2a8cff : 0xff3b2a);
+      b.scale.setScalar(1.35);
+      b.traverse((m) => { if (m.material) { m.material = m.material.clone(); if (m.material.emissive && m.material.emissiveIntensity > 0.5) { m.material.color.copy(c); m.material.emissive.copy(c); } else m.material.color.lerp(c, 0.22); } });
+      b.add(new THREE.PointLight(c.getHex(), 0.7, 12));
+      return o;
+    }
     const gk = type === 'colossus' ? 'm_golem' : 'm_' + type;
     let g;
     if (GLB[gk]) {

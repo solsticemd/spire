@@ -70,6 +70,8 @@ const MINIONS = {
   melee: { hp: 320, dmg: 14, range: 2.0, as: 1.0, speed: 4.4, radius: 0.45, height: 1.0, armor: 0 },
   ranged: { hp: 210, dmg: 20, range: 7.5, as: 0.8, speed: 4.4, radius: 0.4, height: 1.1, armor: 0 },
   wolf: { hp: 650, dmg: 38, range: 2.0, as: 1.1, speed: 5.2, radius: 0.7, height: 1.2, armor: 10, neutral: 1 },
+  bluebuff: { hp: 2600, dmg: 80, range: 2.8, as: 0.6, speed: 3.6, radius: 1.5, height: 2.9, armor: 45, neutral: 1 },
+  redbuff: { hp: 2600, dmg: 80, range: 2.8, as: 0.6, speed: 3.6, radius: 1.5, height: 2.9, armor: 45, neutral: 1 },
   golem: { hp: 1900, dmg: 70, range: 2.6, as: 0.6, speed: 3.6, radius: 1.3, height: 2.6, armor: 40, neutral: 1 },
   dragon: { hp: 5200, dmg: 110, range: 4.5, as: 0.55, speed: 3.4, radius: 2.4, height: 4.2, armor: 50, neutral: 1 },
   colossus: { hp: 9000, dmg: 150, range: 5.5, as: 0.5, speed: 3.0, radius: 3.0, height: 5.5, armor: 70, neutral: 1 },

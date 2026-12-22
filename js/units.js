@@ -299,11 +299,17 @@ function killUnit(u, killer) {
     if (u.team === 2) {
       if (killer && killer.team !== 2) {
         const big = u.mtype === 'dragon' || u.mtype === 'colossus';
-        giveXP(killer.team, u.x, u.z, u.mtype === 'colossus' ? 600 : big ? 400 : u.mtype === 'golem' ? 160 : 70, big ? null : (killer.type === 'hero' ? killer : null));
+        giveXP(killer.team, u.x, u.z, u.mtype === 'colossus' ? 600 : big ? 400 : (u.mtype === 'bluebuff' || u.mtype === 'redbuff') ? 220 : u.mtype === 'golem' ? 160 : 70, big ? null : (killer.type === 'hero' ? killer : null));
         if (big) {
           for (const h of G.units) if (h.type === 'hero' && !h.dead && h.team === killer.team) h.hp = Math.min(h.maxhp, h.hp + h.maxhp * 0.3);
-          pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' 장로 드레이크 처치', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
+          for (const h of G.units) if (h.type === 'hero' && !h.dead && h.team === killer.team) h.gold = (h.gold || 0) + (u.mtype === 'colossus' ? 300 : 100);
+          pushFeed(CONFIG.TEAM_NAMES[killer.team] + (u.mtype === 'colossus' ? ' 고대 거신 처치 (전원 골드 +300)' : ' 장로 드레이크 처치 (전원 골드 +100)'), killer.team === 0 ? '#7db4ff' : '#ff8a8a');
         }
+      }
+      if (killer && killer.type === 'hero' && (u.mtype === 'bluebuff' || u.mtype === 'redbuff')) {
+        killer.gold = (killer.gold || 0) + 120; killer.hp = killer.maxhp;
+        if (u.mtype === 'bluebuff' && killer.cd) for (const k in killer.cd) killer.cd[k] = 0;
+        pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' ' + (u.mtype === 'bluebuff' ? '블루 정령' : '레드 정령') + ' 처치 (체력 회복 · ' + (u.mtype === 'bluebuff' ? '스킬 초기화 · ' : '') + '골드 +120)', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
       }
       addFx('ring', u.x, u.y + 0.5, u.z, u.radius * 3, 0xd9a441, 0.5);
     } else if (killer) giveXP(killer.team, u.x, u.z, CONFIG.MINION_XP * (u.mtype === 'siege' ? 2 : 1), killer.type === 'hero' ? killer : null);
@@ -502,8 +508,8 @@ function towerAI(s, dt) {
 function campList() {
   const L = [];
   // 블루 진영 정글(왼쪽/아래쪽)을 점대칭으로 레드 진영에도 배치
-  const blue = [['golem', 1, -56, 16, '돌 골렘'], ['wolf', 3, -46, 40, '늑대 무리'], ['wolf', 3, -16, 56, '늑대 무리'], ['golem', 1, -38, 60, '돌 골렘']];
-  for (const [k, n, x, z, name] of blue) for (const sg of [1, -1]) L.push({ kind: k, n, x: x * sg, z: z * sg, floor: 1, respawn: 60, name });
+  const blue = [['bluebuff', 1, -56, 16, '블루 정령'], ['golem', 1, -62, -10, '돌 골렘'], ['wolf', 3, -48, 40, '늑대 무리'], ['redbuff', 1, -38, 58, '레드 정령'], ['wolf', 3, -16, 56, '늑대 무리'], ['golem', 1, -6, 63, '돌 골렘']];
+  for (const [k, n, x, z, name] of blue) for (const sg of [1, -1]) L.push({ kind: k, n, x: x * sg, z: z * sg, floor: 1, respawn: 75, name });
   L.push({ kind: 'colossus', n: 1, x: -38, z: -38, floor: 0, respawn: 240, name: '고대 거신', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
   L.push({ kind: 'dragon', n: 1, x: 38, z: 38, floor: 2, respawn: 150, name: '장로 드레이크', boss: 1 });
   return L;

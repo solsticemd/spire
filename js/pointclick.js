@@ -51,7 +51,7 @@
   const _lp = lockPointer;
   lockPointer = function () { if (on()) return; _lp(); };
   // ---- 카메라: 탑다운 추적
-  const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3(); let first = true, zoom = 0.62;
+  const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3(); let first = true, zoom = 0.5;
   window.addEventListener('wheel', (e) => { zoom = Math.max(0.55, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.1)); });
   const _uc = updateCamera;
   updateCamera = function (dt) {

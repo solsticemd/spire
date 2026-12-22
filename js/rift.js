@@ -33,7 +33,7 @@ function buildRift(scene) {
   for (const c of campList()) { if (c.boss) continue; const [x, y] = P(c.x, c.z); g.fillStyle = '#6b5a3a'; g.beginPath(); g.arc(x, y, 4.2 * k, 0, 7); g.fill(); g.fillStyle = '#7d6b46'; g.beginPath(); g.arc(x, y, 2.8 * k, 0, 7); g.fill(); }
   const tex = new THREE.CanvasTexture(cv);
   tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, color: 0xd8d8d8, envMapIntensity: 0.1 }));
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, color: 0x707070, envMapIntensity: 0.05 }));
   plane.rotation.x = -Math.PI / 2; plane.position.y = 0.03; plane.receiveShadow = true;
   scene.add(plane);
 
@@ -51,10 +51,10 @@ function buildRift(scene) {
     const x = (rnd() - 0.5) * 190, z = (rnd() - 0.5) * 190;
     if (free(x, z)) trees.push([x, z, 0.8 + rnd() * 0.9]);
   }
-  const cone = new THREE.ConeGeometry(2.1, 6.5, 7); cone.translate(0, 4.5, 0);
+  const cone = new THREE.ConeGeometry(1.5, 5.2, 7); cone.translate(0, 3.8, 0);
   const trunk = new THREE.CylinderGeometry(0.35, 0.5, 2.2, 6); trunk.translate(0, 1.1, 0);
-  const mT = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ color: 0x2f7a3e, roughness: 0.9, flatShading: true }), trees.length);
-  const mK = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 }), trees.length);
+  const mT = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ color: 0x0c3016, roughness: 0.9, flatShading: true }), trees.length);
+  const mK = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: 0x20140a, roughness: 1 }), trees.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
   trees.forEach(([x, z, s], i) => {
     ps.set(x, 0, z); sc.set(s, s * (0.9 + rnd() * 0.5), s); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
@@ -62,6 +62,50 @@ function buildRift(scene) {
     W.obstacles.push({ x, z, r: 0.9 * s, y0: 0, y1: 8 });
   });
   scene.add(mT); scene.add(mK);
+  // 정글 벽: 각 라인 바깥쪽을 따라 바위 벽을 세우고, 일정 간격으로 입구를 남긴다
+  const rocks = [];
+  const nearOther = (x, z) => { for (let i = 0; i < 3; i++) if (laneProject(i, x, z).d < 13.5) return true; return false; };
+  const okWall = (x, z) => {
+    if (Math.abs(x) > 95 || Math.abs(z) > 95) return false;
+    if (nearOther(x, z)) return false;
+    if (Math.abs(x - z) / 1.414 < 13) return false;
+    if (Math.hypot(x + 38, z + 38) < 16 || Math.hypot(x - 38, z - 38) < 16) return false;
+    for (const b of BASE_POS) if (Math.hypot(x - b.x, z - b.z) < 30) return false;
+    for (const c of campList()) if (Math.hypot(x - c.x, z - c.z) < 8) return false;
+    return true;
+  };
+  for (let lane = 0; lane < 3; lane++) {
+    for (let s = 0; s < LANE_LEN[lane]; s += 3.4) {
+      if ((s % 52) < 14) continue; // 입구
+      const a = lanePointB(lane, s), b = lanePointB(lane, s + 1), dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
+      for (const sd of [-1, 1]) {
+        const x = a.x + (-dz / dl) * 16.5 * sd + (rnd() - 0.5) * 1.2, z = a.z + (dx / dl) * 16.5 * sd + (rnd() - 0.5) * 1.2;
+        if (okWall(x, z)) rocks.push([x, z, 1.3 + rnd() * 0.9]);
+      }
+    }
+  }
+  const rg = new THREE.DodecahedronGeometry(1.25, 0); rg.translate(0, 1.1, 0);
+  const rm = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x25221c, roughness: 1, flatShading: true }), rocks.length);
+  rocks.forEach(([x, z, sc2], i) => {
+    ps.set(x, 0, z); sc.set(sc2 * 1.1, sc2 * (1.1 + rnd() * 0.7), sc2 * 1.1); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+    m4.compose(ps, q, sc); rm.setMatrixAt(i, m4);
+    W.obstacles.push({ x, z, r: 1.6 * sc2, y0: 0, y1: 5 });
+  });
+  scene.add(rm);
+  // 부쉬: 강 둑과 라인 입구 쪽
+  const bush = [];
+  for (let t = -86; t <= 86; t += 7.5) for (const sd of [-1, 1]) {
+    const o = (9 + rnd() * 3) * sd; const x = t + o * 0.707, z = t - o * 0.707;
+    if (rnd() < 0.55 && Math.abs(x) < 92 && Math.abs(z) < 92 && !nearOther(x, z)) bush.push([x, z]);
+  }
+  for (let lane = 0; lane < 3; lane++) for (let s = 14; s < LANE_LEN[lane]; s += 52) {
+    const a = lanePointB(lane, s + 4), b = lanePointB(lane, s + 5), dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
+    for (const sd of [-1, 1]) { const x = a.x + (-dz / dl) * 12.5 * sd, z = a.z + (dx / dl) * 12.5 * sd; if (okWall(x, z)) bush.push([x, z]); }
+  }
+  const bg = new THREE.IcosahedronGeometry(1.9, 1); bg.scale(1.5, 0.75, 1.3); bg.translate(0, 0.8, 0);
+  const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0x0d3a18, roughness: 1, flatShading: true }), bush.length);
+  bush.forEach(([x, z], i) => { ps.set(x, 0, z); sc.set(1, 0.9 + rnd() * 0.5, 1); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); m4.compose(ps, q, sc); bm.setMatrixAt(i, m4); });
+  scene.add(bm);
   // 기지 샘 (팀 색 링)
   for (const t of [0, 1]) {
     const col = CONFIG.TEAM_COLORS[t];
