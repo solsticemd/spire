@@ -79,9 +79,9 @@
     _kill(u, killer);
     if (was || !u.dead || !killer) return;
     let g = 0;
-    if (u.type === 'minion') g = u.team === 2 ? (u.mtype === 'dragon' ? 0 : u.mtype === 'golem' ? 110 : 45) : (u.mtype === 'siege' ? 60 : 20);
+    if (u.type === 'minion') g = u.team === 2 ? (u.mtype === 'dragon' ? 0 : u.mtype === 'golem' ? 110 : 45) : (u.mtype === 'siege' ? 60 : u.mtype === 'ranged' ? 14 : 21);
     else if (u.type === 'hero') g = 300;
-    else if (u.type === 'structure') g = u.kind === 'core' ? 0 : 150;
+    else if (u.type === 'structure') g = u.kind === 'core' ? 0 : u.kind === 'inhib' ? 50 : 250;
     if (killer.type === 'hero') give(killer, g);
     if (u.mtype === 'colossus' && killer.team !== 2) {
       G.bless = G.bless || [0, 0]; G.bless[killer.team] = G.time + 90;
