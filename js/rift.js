@@ -113,6 +113,7 @@ function buildRift(scene) {
     const a = lanePointB(lane, s + 4), b = lanePointB(lane, s + 5), dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
     for (const sd of [-1, 1]) { const x = a.x + (-dz / dl) * 12.5 * sd, z = a.z + (dx / dl) * 12.5 * sd; if (okWall(x, z)) bush.push([x, z]); }
   }
+  window.BRUSH = bush;
   const bg = new THREE.IcosahedronGeometry(1.2, 1); bg.scale(1.4, 0.7, 1.2); bg.translate(0, 0.8, 0);
   const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0x0d3a18, roughness: 1, flatShading: true }), bush.length);
   bush.forEach(([x, z], i) => { ps.set(x, 0, z); sc.set(1, 0.9 + rnd() * 0.5, 1); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); m4.compose(ps, q, sc); bm.setMatrixAt(i, m4); });

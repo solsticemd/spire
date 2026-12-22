@@ -620,6 +620,12 @@ function seenBy(e, team, allies) {
   if (e.team === team) return !e.dead;
   if (e.dead) return false;
   if (e.revealUntil > G.time) return true;
+  // 수풀: 안에 있는 유닛은 같은 수풀 근처에 적 시야가 없으면 보이지 않는다 (롤)
+  if (window.BRUSH && e.type !== 'structure' && e.team !== 2) {
+    let inB = false;
+    for (const b of window.BRUSH) if (Math.abs(b[0] - e.x) < 2.4 && Math.abs(b[1] - e.z) < 2.4) { inB = true; break; }
+    if (inB) { let near = false; for (const a of allies[team]) if (hdist(a, e) < 7) { near = true; break; } if (!near) return false; }
+  }
   const smoked = inSmoke(e, team);
   for (const a of allies[team]) {
     if (Math.abs(a.y - e.y) > 6) continue;
