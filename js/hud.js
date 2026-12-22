@@ -41,7 +41,8 @@ function buildHud() {
   for (const k of SKILL_KEYS) {
     const d = document.createElement('div');
     d.className = 'sk'; d.id = 'sk' + k;
-    d.innerHTML = '<div class="ic"></div><span class="k">' + ({Q:'Q',E:'W',Shift:'E',F:'R'})[k] + '</span><div class="n"></div><div class="r"></div><div class="sweep"></div><div class="cdv" style="display:none"></div>';
+    d.innerHTML = '<div class="ic"></div><span class="k">' + ({Q:'Q',E:'W',Shift:'E',F:'R'})[k] + '</span><div class="n"></div><div class="r"></div><div class="sweep"></div><div class="cdv" style="display:none"></div><b class="plus" style="display:none">+</b>';
+    d.querySelector('.plus').addEventListener('mousedown', (e) => { e.stopPropagation(); const P = G.player; if (P && P.sp > 0 && P.rank[k] < 3) { P.rank[k]++; P.sp--; } });
     sk.appendChild(d);
   }
   document.querySelectorAll('#tabs button').forEach((b) => {
@@ -146,6 +147,7 @@ function updateHud() {
     const lock = (k === 'F' && P.level < CONFIG.ULT_LEVEL);
     el.classList.toggle('lock', lock);
     el.querySelector('.r').textContent = lock ? 'Lv ' + CONFIG.ULT_LEVEL + ' unlock' : '●'.repeat(P.rank[k]) + '○'.repeat(3 - P.rank[k]);
+    const pl = el.querySelector('.plus'); pl.style.display = (P.sp > 0 && k !== 'F' && P.rank[k] < 3) ? 'flex' : 'none';
     const cdv = el.querySelector('.cdv');
     const left = P.cd[k] - G.time;
     const sw = el.querySelector('.sweep');

@@ -271,6 +271,7 @@ function addXP(h, amt) {
     heroStats(h);
     // 스킬 강화: 가장 낮은 계급의 Q/E/Shift 올리기, 궁극기는 6/11/15
     if (h.level === 6) h.rank.F = 1; else if (h.level === 11) h.rank.F = 2; else if (h.level === 15) h.rank.F = 3;
+    else if (h.isPlayer && !h.bot && !G.autoplay) { h.sp = (h.sp || 0) + 1; if (G.player === h) notice('스킬 포인트! 스킬 위의 + 를 클릭하세요'); }
     else {
       const ks = ['Q', 'E', 'Shift'].filter((k) => h.rank[k] < 3).sort((a, b) => h.rank[a] - h.rank[b]);
       if (ks.length) h.rank[ks[0]]++;
