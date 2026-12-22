@@ -208,8 +208,12 @@ function drawMinimap() {
       c.fillRect(mx(u.x) - s / 2, my(u.z) - s / 2, s, s);
       c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(mx(u.x) - s / 2, my(u.z) - s / 2, s, s);
     } else if (u.type === 'hero') {
-      c.beginPath(); c.arc(mx(u.x), my(u.z), 5, 0, 7); c.fill();
-      c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+      const im = (H.pts = H.pts || {})[u.heroId] || (H.pts[u.heroId] = Object.assign(new Image(), { src: heroPt(u.heroId) }));
+      const X = mx(u.x), Y = my(u.z);
+      c.save(); c.beginPath(); c.arc(X, Y, 8, 0, 7); c.clip();
+      if (im.complete && im.naturalWidth) c.drawImage(im, X - 8, Y - 8, 16, 16); else c.fill();
+      c.restore();
+      c.beginPath(); c.arc(X, Y, 8, 0, 7); c.strokeStyle = u === P ? '#ffe28a' : col; c.lineWidth = 2; c.stroke();
     } else {
       c.fillRect(mx(u.x) - 1.5, my(u.z) - 1.5, 3, 3);
     }
