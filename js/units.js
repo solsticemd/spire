@@ -59,7 +59,7 @@ function minionMesh(type, team) {
 
 // ---------- 유닛 생성 ----------
 function heroStats(u) {
-  const d = HEROES[u.heroId].stats, L = u.level - 1;
+  const d = HEROES[u.heroId].stats, L = (u.level - 1) * (0.7025 + 0.0175 * (u.level - 1)); // 롤 능력치 성장 공식
   const ratio = u.maxhp ? u.hp / u.maxhp : 1;
   u.maxhp = d.hp + d.hpL * L;
   u.ad = d.ad + d.adL * L;
@@ -102,10 +102,11 @@ function placeAtBase(u, floor) {
 function spawnMinion(type, team, floor) {
   const d = MINIONS[type];
   const sx = team === 0 ? -1 : 1;
+  const upg = Math.floor(G.time / 90);
   const u = {
     id: G.nextId++, type: 'minion', mtype: type, team, name: '', x: lanePoint(floor, team, 6).x + (Math.random() - 0.5) * 2.2, z: lanePoint(floor, team, 6).z + (Math.random() - 0.5) * 2.2,
     y: CONFIG.FLOOR_Y[floor], vy: 0, kx: 0, kz: 0, yaw: team === 0 ? -Math.PI / 2 : Math.PI / 2,
-    radius: d.radius, height: d.height, hp: d.hp, maxhp: d.hp, ad: d.dmg, armor: d.armor, as: d.as,
+    radius: d.radius, height: d.height, hp: Math.round(d.hp * (1 + 0.035 * upg)), maxhp: Math.round(d.hp * (1 + 0.035 * upg)), ad: d.dmg * (1 + 0.05 * upg), armor: d.armor + (type === 'melee' ? Math.min(20, upg * 0.5) : 0), as: d.as,
     baseSpeed: d.speed, range: d.range, laneZ: 0, dead: false, grounded: true, fallY: 0, lastHit: -99,
     stun: 0, root: 0, slowUntil: 0, slowMul: 1, dashUntil: 0, nextAtk: 0, floor, target: null, scanT: Math.random() * 0.3, revealUntil: 0,
   };
@@ -238,6 +239,7 @@ function dealDamage(src, tgt, amount, opts) {
   opts = opts || {};
   if (tgt.dead || G.over) return 0;
   if (tgt.type === 'structure' && !structureOpen(tgt)) return 0;
+  if (src && src.type === 'minion' && src.team !== 2 && (tgt.type === 'hero' || tgt.type === 'structure')) amount *= 0.6; // 미니언은 챔피언/구조물에 60% 피해
   const dmg = opts.pure ? amount : (amount * 100) / (100 + tgt.armor);
   tgt.hp -= dmg;
   tgt.lastHit = G.time;
@@ -579,18 +581,20 @@ function monsterAI(u, dt) {
 // ---------- 웨이브 ----------
 function queueWave() {
   G.waveNo++;
-  let delay = 0;
+  const w = G.waveNo, min = G.time / 60;
+  // 롤: 대포 미니언은 3번째 웨이브, 이후 14분까지 3웨이브마다, 25분까지 2웨이브마다, 이후 매 웨이브
+  const siege = min < 14 ? w % 3 === 0 : min < 25 ? w % 2 === 0 : true;
   for (const team of [0, 1]) {
     for (const f of (G.mode === 'aram' ? [1] : [0, 1, 2])) {
       const seq = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'];
-      if (G.waveNo % 3 === 0) seq.push('siege');
-      seq.forEach((tp, i) => G.spawnQueue.push({ at: G.time + delay + i * 0.7, type: tp, team, floor: f }));
+      if (siege) { seq.push('siege'); if (min >= 14) seq.shift(); }
+      seq.forEach((tp, i) => G.spawnQueue.push({ at: G.time + i * 0.8, type: tp, team, floor: f }));
     }
   }
 }
 
 function updateWaves(dt) {
-  if (G.time >= G.nextWave) { queueWave(); G.nextWave += CONFIG.WAVE_INTERVAL; }
+  if (G.time >= G.nextWave) { queueWave(); G.nextWave += G.time >= 1800 ? 20 : G.time >= 840 ? 25 : CONFIG.WAVE_INTERVAL; }
   for (let i = G.spawnQueue.length - 1; i >= 0; i--) {
     const q = G.spawnQueue[i];
     if (G.time >= q.at) { spawnMinion(q.type, q.team, q.floor); G.spawnQueue.splice(i, 1); }

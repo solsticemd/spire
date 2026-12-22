@@ -53,3 +53,9 @@
   window.onHeroChosen = (id) => { if (prev) prev(id); showHero(id); };
   showHero(ids[Math.floor(Math.random() * ids.length)]);
 })();
+
+// 위에서 내려다보는 시점에 맞게 영웅과 미니언을 키워서 보이게 한다 (충돌 크기는 그대로)
+(function () {
+  if (typeof heroMesh === 'function') { const _h = heroMesh; heroMesh = function () { const g = _h.apply(this, arguments); if (g) g.scale.multiplyScalar(1.5); return g; }; }
+  if (typeof minionMesh === 'function') { const _m = minionMesh; minionMesh = function (type) { const g = _m.apply(this, arguments); if (g && !(MINIONS[type] && MINIONS[type].neutral)) g.scale.multiplyScalar(1.35); return g; }; }
+})();

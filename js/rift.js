@@ -113,7 +113,7 @@ function buildRift(scene) {
     const a = lanePointB(lane, s + 4), b = lanePointB(lane, s + 5), dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
     for (const sd of [-1, 1]) { const x = a.x + (-dz / dl) * 12.5 * sd, z = a.z + (dx / dl) * 12.5 * sd; if (okWall(x, z)) bush.push([x, z]); }
   }
-  const bg = new THREE.IcosahedronGeometry(1.9, 1); bg.scale(1.5, 0.75, 1.3); bg.translate(0, 0.8, 0);
+  const bg = new THREE.IcosahedronGeometry(1.2, 1); bg.scale(1.4, 0.7, 1.2); bg.translate(0, 0.8, 0);
   const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0x0d3a18, roughness: 1, flatShading: true }), bush.length);
   bush.forEach(([x, z], i) => { ps.set(x, 0, z); sc.set(1, 0.9 + rnd() * 0.5, 1); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); m4.compose(ps, q, sc); bm.setMatrixAt(i, m4); });
   scene.add(bm);
@@ -124,3 +124,23 @@ function buildRift(scene) {
     ring.rotation.x = -Math.PI / 2; ring.position.set(BASE_POS[t].x, 0.08, BASE_POS[t].z); scene.add(ring);
   }
 }
+
+// 강 물결: 흐르는 하이라이트 띠 (바닥 그림 위에 얹는 반투명 판)
+(function () {
+  const _b = buildRift;
+  buildRift = function (scene) {
+    _b(scene);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d'); g.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 46; i++) { g.strokeStyle = 'rgba(255,255,255,' + (0.10 + Math.random() * 0.2) + ')'; g.lineWidth = 1 + Math.random() * 1.6; const x = Math.random() * 256, y = Math.random() * 256, l = 10 + Math.random() * 26; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 3, x + l, y); g.stroke(); g.beginPath(); g.moveTo(x - 256, y); g.quadraticCurveTo(x - 256 + l / 2, y - 3, x - 256 + l, y); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 1.2);
+    const len = 2 * 104 * Math.SQRT2;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.45 }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.PI / 4; m.position.set(0, 0.07, 0);
+    scene.add(m); window._riverTex = t;
+  };
+  window.addEventListener('DOMContentLoaded', () => {
+    const _t = artWorldTick;
+    artWorldTick = function () { const r = _t.apply(this, arguments); if (window._riverTex) window._riverTex.offset.x = (performance.now() / 9000) % 1; return r; };
+  });
+})();
