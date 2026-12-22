@@ -69,7 +69,7 @@ function heroStats(u) {
   u.hp = u.maxhp * ratio;
 }
 
-function xpNeed(level) { return 110 + 55 * (level - 1); }
+function xpNeed(level) { return 100 + 50 * level; } // 롤보다 빠른 템포(웹 한 판 20분 기준)
 
 function spawnHero(heroId, team, floor, isPlayer, name) {
   const def = HEROES[heroId];
@@ -314,7 +314,7 @@ function killUnit(u, killer) {
         pushFeed(CONFIG.TEAM_NAMES[killer.team] + ' ' + (u.mtype === 'bluebuff' ? '블루 정령' : '레드 정령') + ' 처치 (체력 회복 · ' + (u.mtype === 'bluebuff' ? '스킬 초기화 · ' : '') + '골드 +120)', killer.team === 0 ? '#7db4ff' : '#ff8a8a');
       }
       addFx('ring', u.x, u.y + 0.5, u.z, u.radius * 3, 0xd9a441, 0.5);
-    } else if (killer) giveXP(killer.team, u.x, u.z, CONFIG.MINION_XP * (u.mtype === 'siege' ? 2 : 1), killer.type === 'hero' ? killer : null);
+    } else if (killer) giveXP(killer.team, u.x, u.z, (u.mtype === 'siege' ? 93 : u.mtype === 'ranged' ? 30 : 60), killer.type === 'hero' ? killer : null);
     else giveXP(1 - u.team, u.x, u.z, 10);
     addFx('ring', u.x, u.y + 0.5, u.z, 1.2, 0xffffff, 0.3);
   } else if (u.type === 'structure') {

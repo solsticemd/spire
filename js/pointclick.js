@@ -173,10 +173,10 @@
   };
   // ---- 소환사 주문
   const SP = {
-    flash: { name: '점멸', cd: 150, hue: 190, d: '커서 방향으로 순간이동' },
-    ignite: { name: '점화', cd: 70, hue: 15, d: '가장 가까운 적 챔피언을 불태움' },
-    heal: { name: '회복', cd: 90, hue: 120, d: '체력 22% 회복 및 이동 속도 증가' },
-    ghost: { name: '유체화', cd: 80, hue: 270, d: '6초간 이동 속도 30% 증가' },
+    flash: { name: '점멸', cd: 300, hue: 190, d: '커서 방향으로 순간이동' },
+    ignite: { name: '점화', cd: 180, hue: 15, d: '가장 가까운 적 챔피언을 불태움' },
+    heal: { name: '회복', cd: 240, hue: 120, d: '체력 22% 회복 및 이동 속도 증가' },
+    ghost: { name: '유체화', cd: 210, hue: 270, d: '6초간 이동 속도 30% 증가' },
   };
   window.SPELLS = SP;
   window.SPELL_SEL = window.SPELL_SEL || { D: 'flash', F: 'ignite' };
