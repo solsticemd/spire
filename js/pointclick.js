@@ -100,17 +100,43 @@
     if (P.dead) return;
     heroTick(P, dt, wx, wz);
     const p = cursorGround();
+    guide(P, p, k);
     for (const key in KEYMAP) {
-      if (k[key]) {
+      if (held[key] && !k[key]) {
+        held[key] = 0;
         const sk = KEYMAP[key], a = aimAt(p.x, p.y + 0.9, p.z);
         const keep = P.yaw; P.yaw = aimYaw(a);
         if (!castSkill(P, sk, a)) P.yaw = keep;
-      }
+      } else if (k[key]) held[key] = 1;
     }
     if (k.KeyD) spell(P, 'D'); if (k.KeyF) spell(P, 'F');
     if (P.mesh) { P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.y = P.yaw; }
   };
 
+  // ---- 스킬 가이드: 키를 누르고 있는 동안 사거리 원 + 조준선, 뗄 때 시전
+  const held = {};
+  let gRing = null, gLine = null;
+  function guide(P, p, k) {
+    if (!gRing) {
+      const m = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
+      gRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), m(0xdfe8ff, 0.85));
+      gRing.rotation.x = -Math.PI / 2; gRing.renderOrder = 30;
+      gLine = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m(0x5ec8ff, 0.45));
+      gLine.rotation.x = -Math.PI / 2; gLine.renderOrder = 30;
+      G.scene.add(gRing, gLine); gRing.visible = gLine.visible = false;
+    }
+    let key = null;
+    for (const kc in KEYMAP) if (k[kc]) key = KEYMAP[kc];
+    if (!key || P.dead) { gRing.visible = gLine.visible = false; return; }
+    const sk = HEROES[P.heroId].skills[key];
+    const R = Math.min(sk.range || 14, 40), dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz) || 1, L = Math.min(R, d);
+    gRing.visible = gLine.visible = true;
+    gRing.position.set(P.x, P.y + 0.12, P.z); gRing.scale.setScalar(R);
+    const w = Math.max(0.5, sk.radius || 1.2) * 1.1;
+    gLine.scale.set(w, L, 1);
+    gLine.rotation.set(-Math.PI / 2, 0, 0); gLine.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.atan2(-dx, -dz));
+    gLine.position.set(P.x + dx / d * L / 2, P.y + 0.11, P.z + dz / d * L / 2);
+  }
   // ---- 참가자(온라인): 같은 조작을 입력 패킷으로 방장에게 보낸다
   const _gt = guestTick;
   guestTick = function (dt) {
@@ -135,8 +161,11 @@
       guestSend('fast', { t: 'inp', yaw: r2(P.yaw), pitch: 0, wx: r2(wx), wz: r2(wz), jump: k.Space ? 1 : 0, sc: 0, fire, pt: ptA || [r2(p.x), r2(p.y + 0.9), r2(p.z)] });
     }
     for (const key of ['KeyD', 'KeyF']) if (k[key]) { const sk = key === 'KeyD' ? 'SpD' : 'SpF'; if (G.time - (NET.lastAct[sk] === undefined ? -9 : NET.lastAct[sk]) > 0.3) { NET.lastAct[sk] = G.time; guestSend('rel', { t: 'act', key: sk, pt: [r2(p.x), r2(p.y + 0.9), r2(p.z)] }); } }
+    guide(P, p, k);
     for (const key in KEYMAP) {
-      if (k[key]) {
+      if (k[key]) held[key] = 1;
+      else if (held[key]) {
+        held[key] = 0;
         const sk = KEYMAP[key];
         if (G.time - (NET.lastAct[sk] === undefined ? -9 : NET.lastAct[sk]) > 0.12) { NET.lastAct[sk] = G.time; guestSend('rel', { t: 'act', key: sk, pt: [r2(p.x), r2(p.y + 0.9), r2(p.z)] }); }
       }
