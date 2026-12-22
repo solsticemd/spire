@@ -2,9 +2,9 @@
 
 // 목표 (tx,tz) 층 tf 까지 가는 이동 방향. 층이 다르면 가까운 도약 패드(올라갈 때)나 구멍(내려갈 때)을 거친다.
 function navWish(u, tx, tz, tf) {
-  const f = u.floor;
+  const f = u.floor; tf = f;
   let gx = tx, gz = tz;
-  if (f !== tf) {
+  if (false) {
     const list = f < tf ? PADS.filter((p) => p.floor === f) : HOLES.filter((h) => h.floor === f);
     let best = null, bd = 1e9;
     for (const p of list) {
@@ -54,8 +54,8 @@ function botThink(u) {
   const near = (arr) => arr.sort((p, q) => hdist(u, p) - hdist(u, q))[0];
 
   // 다른 층이면 자기 라인 층으로 이동
-  if (u.floor !== u.laneFloor && !heroes.length) {
-    const n = navWish(u, u.x + sgn * 10, 0, u.laneFloor);
+  if (u.floor !== u.laneFloor && !heroes.length && Math.abs(u.z - LANE_Z[u.laneFloor]) > 6) {
+    const n = navWish(u, u.x + sgn * 10, LANE_Z[u.laneFloor], u.floor);
     b.wx = n.wx; b.wz = n.wz;
     return;
   }
@@ -119,14 +119,13 @@ function botThink(u) {
   const goalX = frontX - sgn * (ranged ? 6 : 2);
   const dx = goalX - u.x;
   b.wx = Math.abs(dx) > 1.5 ? Math.sign(dx) : 0;
-  b.wz = -u.z * 0.25;
+  b.wz = (LANE_Z[u.laneFloor] - u.z) * 0.25;
 }
 
 // 맵 끝/옆으로 떨어지지 않게 이동 방향을 보정
 function edgeGuard(u, b) {
   if (Math.abs(u.x) > 93 && Math.sign(u.x) * b.wx > 0) b.wx = 0;
-  const hz = FLOOR_HALF_Z[u.floor] - 1.5;
-  if (u.floor > 0 && Math.abs(u.z) > hz) b.wz = -Math.sign(u.z) * 0.8;
+  if (Math.abs(u.z) > MAP_HALF_Z - 1.5) b.wz = -Math.sign(u.z) * 0.8;
 }
 
 function botTick(u, dt) {

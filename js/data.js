@@ -3,8 +3,8 @@
 // 필요한 스킬 부품이 없을 때만 abilities.js에 새 부품을 만든다.
 
 const CONFIG = {
-  FLOOR_Y: [0, 14, 28],
-  FLOOR_NAMES: ['기지', '중층', '정상'],
+  FLOOR_Y: [0, 0, 0],
+  FLOOR_NAMES: ['상단', '중앙', '하단'],
   FLOOR_COLORS: [0x8a6a3c, 0x2f7d7a, 0x5b4aa8],
   X_END: 86,
   GRAVITY: 32,
@@ -22,26 +22,16 @@ const CONFIG = {
 
 CONFIG.X_HALF = 98;
 const FLOOR_HALF_Z = [26, 18, 12];
+// 평면 맵: 라인 3개(기존 층 0,1,2)를 한 바닥 위에 가로로 나란히 둔다. 라인 사이는 정글.
+const LANE_Z = [-38, 0, 38];
+const MAP_HALF_Z = 56;
+const laneOfZ = (z) => { let b = 0, bd = 1e9; for (let i = 0; i < 3; i++) { const d = Math.abs(z - LANE_Z[i]); if (d < bd) { bd = d; b = i; } } return b; };
 
 // 구멍(낙하 구멍): 위층 바닥에 뚫린 곳. 떨어지면 아래층으로 간다. (z 0 근처는 라인이라 비워 둠)
-const HOLES = [
-  { floor: 1, x: -22, z: 5.5, w: 6, d: 5 },
-  { floor: 1, x: 22, z: 5.5, w: 6, d: 5 },
-  { floor: 1, x: -70, z: -5.5, w: 6, d: 5 },
-  { floor: 1, x: 70, z: -5.5, w: 6, d: 5 },
-  { floor: 2, x: -40, z: 3, w: 5, d: 4 },
-  { floor: 2, x: 40, z: 3, w: 5, d: 4 },
-  { floor: 2, x: -64, z: -3, w: 5, d: 4 },
-  { floor: 2, x: 64, z: -3, w: 5, d: 4 },
-];
+const HOLES = [];
 
 // 도약 패드: 위층 구멍 바로 아래. 밟으면 한 층 위로 튀어 오른다.
-const PADS = [
-  { floor: 0, x: -22, z: 5.5 }, { floor: 0, x: 22, z: 5.5 },
-  { floor: 0, x: -70, z: -5.5 }, { floor: 0, x: 70, z: -5.5 },
-  { floor: 1, x: -40, z: 3 }, { floor: 1, x: 40, z: 3 },
-  { floor: 1, x: -64, z: -3 }, { floor: 1, x: 64, z: -3 },
-];
+const PADS = [];
 
 const MINIONS = {
   melee: { hp: 320, dmg: 14, range: 2.0, as: 1.0, speed: 4.4, radius: 0.45, height: 1.0, armor: 0 },

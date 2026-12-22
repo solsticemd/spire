@@ -94,8 +94,8 @@ function spawnHero(heroId, team, floor, isPlayer, name) {
 
 function placeAtBase(u, floor) {
   const sx = u.team === 0 ? -1 : 1;
-  u.x = sx * 86; u.z = (Math.random() - 0.5) * 3;
-  u.y = CONFIG.FLOOR_Y[floor]; u.vy = 0; u.kx = u.kz = 0; u.floor = floor;
+  u.x = sx * 86; u.z = (Math.random() - 0.5) * 8;
+  u.y = 0; u.vy = 0; u.kx = u.kz = 0; u.floor = laneOfZ(u.z);
   u.grounded = true; u.fallY = u.y;
 }
 
@@ -103,10 +103,10 @@ function spawnMinion(type, team, floor) {
   const d = MINIONS[type];
   const sx = team === 0 ? -1 : 1;
   const u = {
-    id: G.nextId++, type: 'minion', mtype: type, team, name: '', x: sx * 86, z: (Math.random() - 0.5) * 2.2,
+    id: G.nextId++, type: 'minion', mtype: type, team, name: '', x: sx * 86, z: LANE_Z[floor] + (Math.random() - 0.5) * 2.2,
     y: CONFIG.FLOOR_Y[floor], vy: 0, kx: 0, kz: 0, yaw: team === 0 ? -Math.PI / 2 : Math.PI / 2,
     radius: d.radius, height: d.height, hp: d.hp, maxhp: d.hp, ad: d.dmg, armor: d.armor, as: d.as,
-    baseSpeed: d.speed, range: d.range, laneZ: (Math.random() - 0.5) * 2.4, dead: false, grounded: true, fallY: 0, lastHit: -99,
+    baseSpeed: d.speed, range: d.range, laneZ: LANE_Z[floor] + (Math.random() - 0.5) * 2.4, dead: false, grounded: true, fallY: 0, lastHit: -99,
     stun: 0, root: 0, slowUntil: 0, slowMul: 1, dashUntil: 0, nextAtk: 0, floor, target: null, scanT: Math.random() * 0.3, revealUntil: 0,
   };
   u.mesh = minionMesh(type, team);
@@ -119,7 +119,7 @@ function addStructure(kind, team, floor, x, name) {
   const d = STRUCTURES[kind];
   const sx = team === 0 ? -1 : 1;
   const s = {
-    id: G.nextId++, type: 'structure', kind, team, floor, name, x: sx * x, z: 0, y: CONFIG.FLOOR_Y[floor],
+    id: G.nextId++, type: 'structure', kind, team, floor, name, x: sx * x, z: LANE_Z[floor], y: CONFIG.FLOOR_Y[floor],
     radius: d.radius, height: d.height, hp: d.hp, maxhp: d.hp, armor: d.armor, ad: d.dmg || 0, as: d.as || 0,
     range: d.range || 0, dead: false, seen: true, nextAtk: 0, prereq: null, prereqAny: null, lastHit: -99, revealUntil: 0,
     vy: 0, kx: 0, kz: 0, stun: 0, root: 0, slowUntil: 0, slowMul: 1, dashUntil: 0, grounded: true, target: null, scanT: 0,
@@ -189,13 +189,11 @@ function groundMove(u, dt, wx, wz, speed) {
     if (Math.abs(u.kz) < 0.05) u.kz = 0;
   }
   u.x += vx * dt; u.z += vz * dt;
-  if (u.floor === 0 || (u.y < 1 && u.grounded)) {
-    u.x = Math.max(-CONFIG.X_HALF + 0.5, Math.min(CONFIG.X_HALF - 0.5, u.x));
-    u.z = Math.max(-FLOOR_HALF_Z[0] + 0.5, Math.min(FLOOR_HALF_Z[0] - 0.5, u.z));
-  }
+  u.x = Math.max(-CONFIG.X_HALF + 0.5, Math.min(CONFIG.X_HALF - 0.5, u.x));
+  u.z = Math.max(-MAP_HALF_Z + 0.5, Math.min(MAP_HALF_Z - 0.5, u.z));
   pushOutOfObstacles(u);
   stepVertical(u, dt);
-  u.floor = floorOfY(u.y);
+  u.floor = laneOfZ(u.z);
 }
 
 function stepVertical(u, dt) {
@@ -499,14 +497,12 @@ function towerAI(s, dt) {
 // ---------- 정글 몬스터 ----------
 function campList() {
   const L = [];
-  for (const f of [0, 1]) {
-    const hz = FLOOR_HALF_Z[f] - (f === 0 ? 6 : 5);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      L.push({ kind: sz < 0 ? 'golem' : 'wolf', n: sz < 0 ? 1 : 3, x: sx * 34, z: sz * hz, floor: f, respawn: 60, name: sz < 0 ? '돌 골렘' : '늑대 무리' });
-    }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const ax of [34, 62]) {
+    const golem = sz < 0;
+    L.push({ kind: golem ? 'golem' : 'wolf', n: golem ? 1 : 3, x: sx * ax, z: sz * 19, floor: sz < 0 ? 1 : 2, respawn: 60, name: golem ? '돌 골렘' : '늑대 무리' });
   }
-  L.push({ kind: 'colossus', n: 1, x: 0, z: -9.5, floor: 2, respawn: 240, name: '고대 거신', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
-  L.push({ kind: 'dragon', n: 1, x: 0, z: -(FLOOR_HALF_Z[0] - 8), floor: 0, respawn: 150, name: '장로 드레이크', boss: 1 });
+  L.push({ kind: 'colossus', n: 1, x: 0, z: 19, floor: 2, respawn: 240, name: '고대 거신', boss: 2, first: /bossfast/.test(location.search) ? 8 : 420 });
+  L.push({ kind: 'dragon', n: 1, x: 0, z: -19, floor: 1, respawn: 150, name: '장로 드레이크', boss: 1 });
   return L;
 }
 function spawnMonster(kind, x, z, floor, camp) {

@@ -58,12 +58,9 @@ function buildHud() {
     const mx = ((e.clientX - r.left) / r.width) * H.mini.width;
     const my = ((e.clientY - r.top) / r.height) * H.mini.height;
     const x = (mx / H.mini.width) * 2 * CONFIG.X_HALF - CONFIG.X_HALF;
-    const f = viewFloor();
-    const hz = FLOOR_HALF_Z[f];
-    let z = (my / H.mini.height) * 28 - 14;
-    z = Math.max(-hz + 1, Math.min(hz - 1, z));
-    G.player.nav = { x, z, f };
-    notice('이동: ' + CONFIG.FLOOR_NAMES[f]);
+    let z = (my / H.mini.height) * 2 * MAP_HALF_Z - MAP_HALF_Z;
+    z = Math.max(-MAP_HALF_Z + 1, Math.min(MAP_HALF_Z - 1, z));
+    G.player.nav = { x, z, f: laneOfZ(z) };
   });
   H.mini.addEventListener('mousedown', (e) => e.stopPropagation());
   window.addEventListener('resize', resizeOver);
@@ -174,14 +171,16 @@ function updateHud() {
 
 function drawMinimap() {
   const c = H.mctx, W_ = H.mini.width, H_ = H.mini.height, P = G.player;
-  const f = viewFloor();
+  const f = G.player.floor;
   const mx = (x) => ((x + CONFIG.X_HALF) / (2 * CONFIG.X_HALF)) * W_;
-  const my = (z) => ((z + 14) / 28) * H_;
+  const my = (z) => ((z + MAP_HALF_Z) / (2 * MAP_HALF_Z)) * H_;
   c.clearRect(0, 0, W_, H_);
   c.fillStyle = '#0a0f1e'; c.fillRect(0, 0, W_, H_);
-  const hz = FLOOR_HALF_Z[f];
-  c.fillStyle = '#' + CONFIG.FLOOR_COLORS[f].toString(16).padStart(6, '0') + '99';
-  c.fillRect(0, my(-hz), W_, my(hz) - my(-hz));
+  c.fillStyle = '#1a2036'; c.fillRect(0, 0, W_, H_);
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = '#' + CONFIG.FLOOR_COLORS[i].toString(16).padStart(6, '0') + '88';
+    c.fillRect(0, my(LANE_Z[i] - 11), W_, my(LANE_Z[i] + 11) - my(LANE_Z[i] - 11));
+  }
   for (const h of HOLES) {
     if (h.floor !== f) continue;
     c.fillStyle = '#05060c';
@@ -194,7 +193,7 @@ function drawMinimap() {
     c.fillStyle = '#35e0ff'; c.beginPath(); c.arc(mx(p.x), my(p.z), 4, 0, 7); c.fill();
   }
   for (const u of G.units) {
-    if (u.dead || u.floor !== f) continue;
+    if (u.dead) continue;
     if (u.team !== P.team && !u.seen) continue;
     const col = u.team === 2 ? '#e0b040' : u.team === 0 ? '#4da3ff' : '#ff5a5a';
     c.fillStyle = col;
@@ -210,17 +209,16 @@ function drawMinimap() {
     }
   }
   // 나: 방향 화살표
-  if (!P.dead && P.floor === f) {
+  if (!P.dead) {
     const x = mx(P.x), y = my(P.z), a = Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw));
     c.save(); c.translate(x, y); c.rotate(a);
     c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-5, -5); c.lineTo(-5, 5); c.closePath(); c.fill();
     c.restore();
   }
-  if (P.nav && P.nav.f === f) {
+  if (P.nav) {
     c.strokeStyle = '#ffd23f'; c.lineWidth = 2;
     c.beginPath(); c.arc(mx(P.nav.x), my(P.nav.z), 6, 0, 7); c.stroke();
-    if (!P.dead && P.floor === f) { c.setLineDash([4, 4]); c.beginPath(); c.moveTo(mx(P.x), my(P.z)); c.lineTo(mx(P.nav.x), my(P.nav.z)); c.stroke(); c.setLineDash([]); }
+    if (!P.dead) { c.setLineDash([4, 4]); c.beginPath(); c.moveTo(mx(P.x), my(P.z)); c.lineTo(mx(P.nav.x), my(P.nav.z)); c.stroke(); c.setLineDash([]); }
   }
   c.fillStyle = '#ffffffcc'; c.font = '11px sans-serif'; c.textAlign = 'left';
-  c.fillText(CONFIG.FLOOR_NAMES[f], 6, 13);
 }

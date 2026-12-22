@@ -259,9 +259,7 @@ function castBreak(u, key, sk, a) {
   addFx('ring', u.x, u.y + 0.3, u.z, r, 0xff8a1f, 0.6);
   addFx('sphere', u.x, u.y + 0.5, u.z, r * 0.6, 0xff8a1f, 0.4);
   const drop = (e) => {
-    if (e.floor > 0 && e.type !== 'structure') {
-      e.y = CONFIG.FLOOR_Y[e.floor - 1] + 0.3; e.vy = -2; e.grounded = false; e.fallY = e.y + 3;
-    }
+
   };
   for (const e of G.units) {
     if (e.dead || e.team === u.team || e.type === 'structure') continue;

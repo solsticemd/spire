@@ -65,7 +65,7 @@
     cam.position.copy(camPos); cam.lookAt(camTarget);
     cam.fov = 16; cam.far = 600;
     if (!window._clipPl) { window._clipPl = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0); renderer.clippingPlanes = [window._clipPl]; }
-    window._clipPl.constant = P.y + 9; cam.updateProjectionMatrix();
+    window._clipPl.constant = P.y + 60; cam.updateProjectionMatrix();
     G.fp = false; if (viewGun) viewGun.visible = false;
     const cr = $('cross'); if (cr) cr.style.display = 'none';
     $('game').style.cursor = 'crosshair';

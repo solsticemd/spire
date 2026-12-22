@@ -15,7 +15,7 @@ function inHole(f, x, z) {
 }
 
 function onFloor(f, x, z) {
-  return Math.abs(x) <= CONFIG.X_HALF && Math.abs(z) <= FLOOR_HALF_Z[f] && !inHole(f, x, z);
+  return Math.abs(x) <= CONFIG.X_HALF && Math.abs(z) <= MAP_HALF_Z;
 }
 
 // (x,z)에서 y 이하로 서 있을 수 있는 가장 높은 바닥 높이. 없으면 -1000.
@@ -28,6 +28,7 @@ function groundAt(x, z, y) {
 
 // 위로 올라가다 바닥 슬래브 밑면에 부딪히면 그 높이를 돌려준다.
 function ceilingAt(x, z, y, h, ny) {
+  return null;
   for (let f = 0; f < 3; f++) {
     const bottom = CONFIG.FLOOR_Y[f] - 1.2;
     if (y + h <= bottom + 0.01 && ny + h > bottom && onFloor(f, x, z)) return bottom - h;
@@ -35,7 +36,8 @@ function ceilingAt(x, z, y, h, ny) {
   return null;
 }
 
-function floorOfY(y) {
+function floorOfY(y, z) {
+  if (z !== undefined) return laneOfZ(z);
   let best = 0, bd = 1e9;
   for (let f = 0; f < 3; f++) {
     const d = Math.abs(y - CONFIG.FLOOR_Y[f]);
@@ -68,6 +70,7 @@ function addColumn(scene, f, x, z, r, h) {
     new THREE.CylinderGeometry(r, r * 1.08, h, 12),
     new THREE.MeshStandardMaterial({ color: 0x5a6078, roughness: 0.8 })
   );
+  z += LANE_Z[f];
   m.position.set(x, y0 + h / 2, z);
   scene.add(m);
   W.solid.push(m);
@@ -88,8 +91,8 @@ function buildWorld(scene) {
   const tex = makeGridTexture();
   const hx = CONFIG.X_HALF;
 
-  for (let f = 0; f < 3; f++) {
-    const hz = FLOOR_HALF_Z[f];
+  for (let f = 0; f < 1; f++) {
+    const hz = MAP_HALF_Z;
     const shape = new THREE.Shape();
     shape.moveTo(-hx, -hz); shape.lineTo(hx, -hz); shape.lineTo(hx, hz); shape.lineTo(-hx, hz); shape.lineTo(-hx, -hz);
     for (const h of HOLES) {
@@ -99,7 +102,7 @@ function buildWorld(scene) {
       p.moveTo(x0, y0); p.lineTo(x0, y1); p.lineTo(x1, y1); p.lineTo(x1, y0); p.lineTo(x0, y0);
       shape.holes.push(p);
     }
-    const thick = f === 0 ? 3 : 1.2;
+    const thick = 3;
     const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
     const phD = artTex('monastery_stone_floor_diff', 1 / 9, 1 / 9, true);
@@ -168,10 +171,15 @@ function buildWorld(scene) {
     scene.add(m);
     W.solid.push(m);
   };
-  wall(2 * hx + 4, 5, 1, 0, 2.5, -FLOOR_HALF_Z[0] - 0.5);
-  wall(2 * hx + 4, 5, 1, 0, 2.5, FLOOR_HALF_Z[0] + 0.5);
-  wall(1, 5, 2 * FLOOR_HALF_Z[0], -hx - 0.5, 2.5, 0);
-  wall(1, 5, 2 * FLOOR_HALF_Z[0], hx + 0.5, 2.5, 0);
+  wall(2 * hx + 4, 5, 1, 0, 2.5, -MAP_HALF_Z - 0.5);
+  wall(2 * hx + 4, 5, 1, 0, 2.5, MAP_HALF_Z + 0.5);
+  wall(1, 5, 2 * MAP_HALF_Z, -hx - 0.5, 2.5, 0);
+  wall(1, 5, 2 * MAP_HALF_Z, hx + 0.5, 2.5, 0);
+  // 라인 표시 (바닥 띠)
+  for (let f = 0; f < 3; f++) {
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(2 * hx, 2 * 11), new THREE.MeshBasicMaterial({ color: CONFIG.FLOOR_COLORS[f], transparent: true, opacity: 0.12, depthWrite: false }));
+    band.rotation.x = -Math.PI / 2; band.position.set(0, 0.04, LANE_Z[f]); scene.add(band);
+  }
 
   // 기둥 (엄폐물)
   for (const sx of [-1, 1]) {
@@ -194,7 +202,7 @@ function buildWorld(scene) {
       new THREE.MeshBasicMaterial({ color: CONFIG.FLOOR_COLORS[f] })
     );
     ring.position.set(0, CONFIG.FLOOR_Y[f] + 8.5, -FLOOR_HALF_Z[f] - 0.3);
-    if (f > 0) scene.add(ring);
+    if (false) scene.add(ring);
   }
 
   artDecorate(scene);

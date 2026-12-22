@@ -208,7 +208,7 @@ function guestSmooth(dt) {
       while (dy < -Math.PI) dy += 2 * Math.PI;
       u.yaw += dy * k;
     }
-    u.floor = floorOfY(u.y);
+    u.floor = laneOfZ(u.z);
     u.mesh.position.set(u.x, u.y, u.z);
     u.mesh.rotation.y = u.yaw;
     if (u.type === 'hero') {
