@@ -51,19 +51,21 @@
   const _lp = lockPointer;
   lockPointer = function () { if (on()) return; _lp(); };
   // ---- 카메라: 탑다운 추적
-  const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3(); let first = true, zoom = 1;
-  window.addEventListener('wheel', (e) => { zoom = Math.max(0.7, Math.min(1.2, zoom + Math.sign(e.deltaY) * 0.08)); });
+  const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3(); let first = true, zoom = 0.62;
+  window.addEventListener('wheel', (e) => { zoom = Math.max(0.55, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.1)); });
   const _uc = updateCamera;
   updateCamera = function (dt) {
     if (!on() || /orbit=/.test(q)) { if (window.PCMODE && !on()) {} return _uc(dt); }
     const P = G.player, cam = G.camera;
     const tx = P.x, ty = P.y + 1.0, tz = P.z;
-    const hgt = Math.min(10, 7.2 * zoom), want = V3(tx, ty + hgt, tz + 6.4 * zoom);
+    const dist = 120 * zoom, want = V3(tx, ty + dist * 0.9, tz + dist * 0.43);
     if (first) { camPos.copy(want); camTarget.set(tx, ty, tz); first = false; }
     const k = 1 - Math.pow(0.0005, dt);
     camPos.lerp(want, k); camTarget.lerp(V3(tx, ty, tz), k);
     cam.position.copy(camPos); cam.lookAt(camTarget);
-    cam.fov = 52; cam.updateProjectionMatrix();
+    cam.fov = 16; cam.far = 600;
+    if (!window._clipPl) { window._clipPl = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0); renderer.clippingPlanes = [window._clipPl]; }
+    window._clipPl.constant = P.y + 9; cam.updateProjectionMatrix();
     G.fp = false; if (viewGun) viewGun.visible = false;
     const cr = $('cross'); if (cr) cr.style.display = 'none';
     $('game').style.cursor = 'crosshair';
@@ -76,7 +78,7 @@
     if (P.dead) { updateHeroCommon(P, dt); return; }
     const k = IN.keys; let wx = 0, wz = 0;
     if (k.KeyS) { P.pcMove = null; P.pcTarget = null; P.nav = null; }
-    if (k.Space && P.grounded && P.stun <= G.time) { P.vy = CONFIG.JUMP; P.grounded = false; P.fallY = P.y; }
+    
     const tg = P.pcTarget;
     if (tg && (tg.dead || (tg.seen === false))) P.pcTarget = null;
     const t2 = P.pcTarget;
@@ -219,6 +221,6 @@
   // 도움말
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.getElementById('help');
-    if (h && window.PCMODE) h.textContent = 'Right-click move / attack · Q W E R skills · D F summoner spells · S stop · Space jump · B recall · V shop · mouse wheel zoom';
+    if (h && window.PCMODE) h.textContent = 'Right-click move / attack · Q W E R skills · D F summoner spells · S stop · B recall · V shop · mouse wheel zoom in/out';
   });
 })();

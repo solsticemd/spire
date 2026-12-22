@@ -204,7 +204,7 @@ function playerTick(dt) {
   if (P.dead) { updateHeroCommon(P, dt); return; }
   const k = IN.keys;
   const { wx, wz } = moveWish(P, dt);
-  if (k.Space && P.grounded && P.stun <= G.time) { P.vy = CONFIG.JUMP; P.grounded = false; P.fallY = P.y; }
+  
   P.scoped = !!(IN.rmb && HEROES[P.heroId].rmb && P.stun <= G.time);
   updateHeroCommon(P, dt);
   if (P.dead) return;

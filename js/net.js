@@ -94,7 +94,7 @@ function remoteTick(u, dt) {
   let wx = i.wx, wz = i.wz;
   const l = Math.hypot(wx, wz);
   if (l > 1) { wx /= l; wz /= l; }
-  if (i.jump && u.grounded && u.stun <= G.time) { u.vy = CONFIG.JUMP; u.grounded = false; u.fallY = u.y; }
+  
   u.scoped = !!(i.sc && HEROES[u.heroId].rmb && u.stun <= G.time);
   const acts = u.peer.acts;
   while (acts.length) {
